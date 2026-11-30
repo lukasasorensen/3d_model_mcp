@@ -1,4 +1,7 @@
-import { WORKER_OAUTH_CALLBACK } from "@theoryfoundry/contracts";
+import {
+  OPENAI_HOSTED_OAUTH_CALLBACK,
+  WORKER_OAUTH_CALLBACK,
+} from "@theoryfoundry/contracts";
 
 const claudeCodeIdentity = {
   clientId: "https://claude.ai/oauth/claude-code-client-metadata",
@@ -28,7 +31,7 @@ export const oauthFlowCases = [
   {
     worker: false,
     profile: "openai-plugin",
-    callback: "https://chatgpt.com/connector_platform_oauth_redirect",
+    callback: OPENAI_HOSTED_OAUTH_CALLBACK,
   },
   {
     profile: "claude-hosted-directory",

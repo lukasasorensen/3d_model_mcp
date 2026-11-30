@@ -1,4 +1,7 @@
-import { CLAUDE_HOSTED_OAUTH_CALLBACK } from "@theoryfoundry/contracts";
+import {
+  CLAUDE_HOSTED_OAUTH_CALLBACK,
+  OPENAI_HOSTED_OAUTH_CALLBACK,
+} from "@theoryfoundry/contracts";
 
 /** Only follow a redirect returned by our authenticated OAuth provider, never a query-string redirect. */
 export async function submitOAuthAction(
@@ -23,14 +26,16 @@ export async function submitOAuthAction(
       "Authorization could not be completed. Restart login from Codex.",
     );
   const uri = new URL(destination, window.location.origin);
-  const hostedClaudeCallback =
-    uri.origin + uri.pathname === CLAUDE_HOSTED_OAUTH_CALLBACK &&
+  const callback = uri.origin + uri.pathname;
+  const hostedCallback =
+    (callback === CLAUDE_HOSTED_OAUTH_CALLBACK ||
+      callback === OPENAI_HOSTED_OAUTH_CALLBACK) &&
     !uri.username &&
     !uri.password &&
     !uri.href.includes("#");
   if (
     uri.origin !== window.location.origin &&
-    !hostedClaudeCallback &&
+    !hostedCallback &&
     !(
       uri.protocol === "http:" &&
       ["localhost", "127.0.0.1", "[::1]"].includes(uri.hostname)
