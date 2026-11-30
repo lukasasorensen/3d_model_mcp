@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { JSX } from "react";
+import { PUBLIC_POLICY_EFFECTIVE_DATE } from "../publicPolicy.constants";
 
 export const metadata: Metadata = {
   title: "Privacy policy | TheoryFoundry",
@@ -11,7 +12,7 @@ export default function PrivacyPage(): JSX.Element {
     <article>
       <h1>Privacy policy</h1>
       <p className="public-info-date">
-        Draft for public release · November 3, 2026
+        Effective {PUBLIC_POLICY_EFFECTIVE_DATE}
       </p>
       <p>
         TheoryFoundry is operated by Lukas Sorensen in Minnesota, United States.
@@ -52,6 +53,14 @@ export default function PrivacyPage(): JSX.Element {
           correspondence and security records may remain while needed for those
           purposes. Deletion does not remove copies held by external services
           you used.
+        </p>
+        <p>
+          Deleted information can remain in restricted backups until those
+          copies expire. Local database backups normally expire after seven
+          days. Off-site copies of database and export backups normally expire
+          after 30 days. Backup or verification failures can delay expiration.
+          We replay recorded deletions before making a restored deployment
+          available.
         </p>
       </section>
       <section aria-labelledby="changes-heading">
