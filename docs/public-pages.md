@@ -1,10 +1,7 @@
-# Public support and policy drafts
+# Public support, Privacy and Terms
 
-THE-44 owns `/support`, `/privacy` and `/terms`, with shared public navigation and
-links from sign-in. They require no login or database access. The pages are original
-plain-language drafts for owner review, not a claim of legal compliance or acceptance
-by a plugin directory. Privacy/terms dates identify the drafting date, not an effective
-publication date. The public-information layout sets noindex/nofollow while in draft.
+THE-44 owns `/support`, `/privacy` and `/terms`. The pages share public navigation
+and are linked from sign-in. They are available without login.
 
 ## Owner-confirmed decisions
 
@@ -16,8 +13,9 @@ publication date. The public-information layout sets noindex/nofollow while in d
   only in Terms, not Support or Privacy.
 - TheoryFoundry does not sell personal information or train AI models on user content.
   This is TheoryFoundry's own policy, not a claim about external AI providers.
-- Write against the intended account/project deletion behavior; the owner will
-  verify deletion separately before public release.
+- Account and project deletion are part of the published privacy policy. Local
+  database backups normally expire after seven days. Off-site database and export
+  copies normally expire after 30 days.
 
 Support is contact-only. Privacy uses broad data categories, purposes, sharing,
 functional cookies/storage, retention, user requests and policy updates. It deliberately
@@ -28,36 +26,18 @@ Terms use generic account, acceptable-use, content-permission and disclaimer lan
 Output review is one general responsibility, and ending use points to Privacy for data
 handling and deletion. There are no feature inventories or product-specific controls.
 
-## Review and release
+## Release verification
 
-The deletion wording follows the implemented [account and project erasure workflow](data-erasure.md). Production deployment and live verification remain outstanding.
-THE-45 blocks the public plugin release until account/project deletion, owned-data
-cleanup, artifact invalidation and session/grant revocation work and are verified.
-Do not publish these drafts as current policies before that work is complete.
+The Privacy copy follows the [account and project erasure workflow](data-erasure.md)
+and the [production backup retention policy](production-backup-retention.md).
+The first expiration and subsequent NAS transfer were verified November 30, 2026.
+The policy explains that backup or verification outages can delay expiration. It retains separate treatment for support correspondence, security
+records and external services.
 
-Before promoting these pages to production:
-
-1. Review the exact wording with the owner, including content-processing permission, beta
-   disclaimers, privacy purposes and retention exceptions.
-2. Complete THE-45 and align the wording with the actual controls. Verify residual
-   security/support data and backup retention, including restored-backup handling.
-   No specific retention periods or support response times have been promised here.
-3. Confirm the described infrastructure/email recipients and operational data against
-   the live deployment. Repository configuration alone is not a live infrastructure
-   audit; no exact hosting location or exhaustive vendor list is asserted.
-4. Confirm the age restriction is communicated during account provisioning and any
-   eventual public signup. Links on sign-in are disclosure, not a new recorded terms
-   acceptance or age-verification mechanism. Assess that flow before public launch.
-5. Replace the draft date labels with the actual effective date; remove draft-only
-   robots metadata when approved for indexing. Deploy and verify all three routes
-   while signed out, including contact links and navigation at mobile widths.
-6. Only then fill the three production URLs in plugin publication metadata. The review
-   recording, directory approval and real-client acceptance remain separate gates.
-
-The site and root versions advance from the current integration base 0.4.0 to 0.5.0
-for this public-page feature. Plugin metadata also advances to 0.5.0 to satisfy its
-existing application-release alignment rule. The unchanged runtime remains at 0.4.0
-and the optional npm installer at 0.2.0; its exact command pin is intact.
+Verify all three pages signed out after deployment, including contact links
+and mobile navigation. Enter the verified production URLs in the plugin
+publication metadata. Record the browser-to-export walkthrough and complete
+the directory and installed-client checks separately.
 
 ## Drafting references
 
