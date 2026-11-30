@@ -94,6 +94,15 @@ export function pluginManifests(metadata, publication, client) {
         logo: "./assets/logo.svg",
         ...links,
       },
+      ...(publication.demoRecordingURL && {
+        extensions: {
+          "com.openai": {
+            review: {
+              demo_recording_url: new URL(publication.demoRecordingURL).href,
+            },
+          },
+        },
+      }),
     });
   }
   if (client === "claude") {
