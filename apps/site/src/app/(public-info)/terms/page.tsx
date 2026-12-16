@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { JSX } from "react";
+import { PUBLIC_POLICY_EFFECTIVE_DATE } from "../publicPolicy.constants";
 
 export const metadata: Metadata = {
   title: "Terms of service | TheoryFoundry",
@@ -12,7 +13,7 @@ export default function TermsPage(): JSX.Element {
     <article>
       <h1>Terms of service</h1>
       <p className="public-info-date">
-        Draft for public release · November 3, 2026
+        Effective {PUBLIC_POLICY_EFFECTIVE_DATE}
       </p>
       <p>
         By using TheoryFoundry, you agree to these terms. For questions, contact{" "}
