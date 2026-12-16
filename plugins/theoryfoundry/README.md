@@ -7,17 +7,22 @@ tab visible while rendering. Each account can access only its own projects.
 
 ## Install a release candidate
 
-From the TheoryFoundry checkout, run `pnpm pack:plugins`. Add the generated
-`dist/mcp-plugins` catalog using its absolute path. Keep the catalog and its
-client folders together.
+From the repository root, run the block for your client. Keep the generated
+catalog and its client folders together.
+
+**Codex CLI**
 
 ```sh
-# Codex CLI
-codex plugin marketplace add /absolute/path/to/dist/mcp-plugins
+pnpm pack:plugins
+codex plugin marketplace add "$PWD/dist/mcp-plugins"
 codex plugin add theoryfoundry-cad@theoryfoundry
+```
 
-# Claude Code
-claude plugin marketplace add /absolute/path/to/dist/mcp-plugins
+**Claude Code**
+
+```sh
+pnpm pack:plugins
+claude plugin marketplace add "$PWD/dist/mcp-plugins"
 claude plugin install theoryfoundry-cad@theoryfoundry --scope user
 ```
 
