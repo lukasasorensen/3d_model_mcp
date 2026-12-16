@@ -10,7 +10,7 @@ shared. Public directory publication and live client acceptance remain release g
 `plugins/theoryfoundry/` owns the shared identity, publisher metadata, logo and setup
 skill. `tooling/mcp-plugin/` builds client packages and local validation catalogs.
 Publisher: Lukas Sorensen. Production origin: `https://3dai.theoryfoundry.com`.
-Version: 0.21.4, matching the root release. The site is at 0.19.3, the runtime at
+Version: 0.21.5, matching the root release. The site is at 0.19.3, the runtime at
 0.12.1, and the optional npm installer at 0.2.0.
 
 ```sh
@@ -38,7 +38,7 @@ It does not grant permission to edit a model or automatically install the npm he
 ## Operator OAuth provisioning
 
 Apply migrations through `0020_model-files` before starting the
-0.21.4 application or provisioning OAuth clients. See the
+0.21.5 application or provisioning OAuth clients. See the
 [account-key upgrade and duplicate check](dependencies-and-licenses.md#better-auth-database-upgrade).
 Use the same public-origin environment and database as the deployed application.
 The commands add exact callbacks and preserve an existing disabled client. `--replace`
@@ -89,7 +89,8 @@ The support, privacy and terms pages are at `/support`, `/privacy` and `/terms`.
 [public page review](public-pages.md) for production verification. Fill
 `plugins/theoryfoundry/publication.metadata.json` after verifying the deployed pages
 from a signed-out browser. Use the production origin plus those paths and add a
-reviewer-accessible recording. Then run:
+reviewer-accessible recording. The OpenAI archive includes its URL in the review
+metadata. Enter private reviewer credentials in the portal. Then run:
 
 ```sh
 pnpm pack:plugins --release

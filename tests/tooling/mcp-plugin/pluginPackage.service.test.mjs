@@ -129,6 +129,16 @@ test("plugin archives contain only the intended files, correct public clients, a
       join(directory, "submission"),
       true,
     );
+    const codexManifest = JSON.parse(
+      await readFile(
+        join(directory, "submission/codex/.codex-plugin/plugin.json"),
+        "utf8",
+      ),
+    );
+    assert.equal(
+      codexManifest.extensions["com.openai"].review.demo_recording_url,
+      "https://example.test/recording",
+    );
     assert.deepEqual(submission.missingPublicationMetadata, []);
     assert.ok(submission.pending.includes("directory review and approval"));
     assert.throws(() =>

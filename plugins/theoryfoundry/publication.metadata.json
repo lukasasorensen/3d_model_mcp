@@ -1,6 +1,6 @@
 {
-  "supportURL": null,
-  "privacyPolicyURL": null,
-  "termsOfServiceURL": null,
-  "demoRecordingURL": null
+  "supportURL": "https://3dai.theoryfoundry.com/support",
+  "privacyPolicyURL": "https://3dai.theoryfoundry.com/privacy",
+  "termsOfServiceURL": "https://3dai.theoryfoundry.com/terms",
+  "demoRecordingURL": "https://github.com/lukasasorensen/theoryfoundry-plugins/releases/download/v0.21.5/theoryfoundry-reviewer-walkthrough.mp4"
 }
