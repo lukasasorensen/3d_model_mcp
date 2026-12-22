@@ -37,6 +37,21 @@ in a package index. Create `workflows/` only when a real operation coordinates s
 In React features, components and hooks are presentation adapters; they must not import
 server implementations. Keep Next.js client directives and server boundaries explicit.
 
+## Extending CAD operations
+
+- Gateway chat tool specs declare request ID injection, proposal accounting,
+  error feedback and result handling. The executor owns cancellation, bounds and
+  render cleanup. Project metrics separately from ordered event delivery.
+- Local instance commands pair a typed parser with a handler under one operation
+  lock. Only start and upgrade enter startup. Upgrade requires a cold backup first.
+- Browser job sources run under one renderer lease in remote validation, local
+  validation, export and preview order. An empty source allows the next claim.
+  A successful claim or an error ends the pass.
+- Contracts own artifact MIME types and byte limits in `ARTIFACT_FORMATS`.
+  Binary readers and storage filenames stay with their respective backends.
+- Model operation handlers apply individual changes to a staged batch. The batch
+  owns ordering, error indices and final validation across operations.
+
 ## Files and tests
 
 Use kebab-case folders and camelCase file stems with role suffixes. Match the layer even

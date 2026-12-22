@@ -10,8 +10,8 @@ shared. Public directory publication and live client acceptance remain release g
 `plugins/theoryfoundry/` owns the shared identity, publisher metadata, logo and
 skills. `tooling/mcp-plugin/` builds client packages and local validation catalogs.
 Publisher: Lukas Sorensen. Production origin: `https://3dai.theoryfoundry.com`.
-Version: 0.22.1, matching the root release. The site is at 0.19.3, the runtime at
-0.12.1, and the optional npm installer at 0.2.0.
+Version: 0.22.2, matching the root release. The site is at 0.19.4, the runtime at
+0.12.2, and the optional npm installer at 0.2.0.
 
 ```sh
 pnpm pack:plugins
@@ -41,7 +41,7 @@ client invocation, and local-edition compatibility.
 ## Operator OAuth provisioning
 
 Apply migrations through `0020_model-files` before starting the
-0.22.1 application or provisioning OAuth clients. See the
+0.22.2 application or provisioning OAuth clients. See the
 [account-key upgrade and duplicate check](dependencies-and-licenses.md#better-auth-database-upgrade).
 Use the same public-origin environment and database as the deployed application.
 The commands add exact callbacks and preserve an existing disabled client. `--replace`
