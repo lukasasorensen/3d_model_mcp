@@ -4,21 +4,25 @@ import { createRenderScheduler } from "../../../../../src/features/workspace/bro
 import { createRenderSources } from "../../../../../src/features/workspace/browser/services/renderJobs.service";
 import type { RenderSource } from "../../../../../src/features/workspace/browser/renderJobs.types";
 
-function fixture(sources: RenderSource[]) {
+function fixture(
+  sources: RenderSource[],
+): ReturnType<typeof createRenderScheduler> & { events: string[] } {
   const events: string[] = [];
   const scheduler = createRenderScheduler({
     sources,
     visible: () => true,
     acquire: () => {
       events.push("acquire");
-      return () => events.push("release");
+      return (): void => {
+        events.push("release");
+      };
     },
     setStatus: (status) => events.push(status),
     setIsRendering: (active) => events.push(String(active)),
   });
   return { ...scheduler, events };
 }
-const jobs = {
+const jobs: Parameters<typeof createRenderSources>[0] = {
   projectId: "project",
   sessionId: "session",
   remoteEnabled: true,
@@ -67,7 +71,7 @@ void test("preview invalidations coalesce into a single new pass after release",
   const source: RenderSource = {
     pending: "pending",
     finished: "finished",
-    async claim() {
+    async claim(): ReturnType<RenderSource["claim"]> {
       if (++calls > 1) return;
       return async (watch) => {
         watch(() => invalidated++);
@@ -80,7 +84,7 @@ void test("preview invalidations coalesce into a single new pass after release",
     source,
     {
       ...source,
-      async claim() {
+      async claim(): ReturnType<RenderSource["claim"]> {
         calls++;
         return undefined;
       },

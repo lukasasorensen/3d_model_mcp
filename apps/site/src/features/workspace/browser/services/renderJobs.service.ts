@@ -50,7 +50,7 @@ export function createRenderSources(
     return {
       pending,
       finished,
-      async claim(signal) {
+      async claim(signal): ReturnType<RenderSource["claim"]> {
         const response = await request(path, {
           method,
           headers,

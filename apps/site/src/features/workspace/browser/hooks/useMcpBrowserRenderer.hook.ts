@@ -89,7 +89,7 @@ export function useMcpBrowserRenderer(options: {
       sources,
       visible: () => document.visibilityState === "visible",
       acquire: () =>
-        tryBackground() ? () => lease.current.release() : undefined,
+        tryBackground() ? (): void => lease.current.release() : undefined,
       setIsRendering,
       setStatus,
     });
@@ -99,7 +99,7 @@ export function useMcpBrowserRenderer(options: {
     pumpRef.current = wake;
     document.addEventListener("visibilitychange", wake);
     wake();
-    return () => {
+    return (): void => {
       scheduler.close();
       pumpRef.current = (): undefined => undefined;
       document.removeEventListener("visibilitychange", wake);
