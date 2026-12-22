@@ -1,3 +1,4 @@
+import { ARTIFACT_FILES } from "../../shared/artifactFiles.constants.js";
 import { modelFilesEqual } from "../../shared/utils/modelFiles.util.js";
 import {
   candidateRecordSchema,
@@ -118,7 +119,7 @@ export class FileProjectRecords {
           this.paths.controlRoot(projectId),
           "artifacts",
           artifact.hash,
-          artifact.format === "stl" ? "preview.stl" : "export.3mf",
+          ARTIFACT_FILES[artifact.format],
         );
         const bytes = await readFile(artifactPath);
         if (

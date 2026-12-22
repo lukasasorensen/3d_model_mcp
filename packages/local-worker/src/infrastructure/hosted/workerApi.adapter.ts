@@ -1,3 +1,4 @@
+import { ARTIFACT_FORMATS } from "@theoryfoundry/contracts";
 import type { HostedWorkerApi } from "../../domains/compute/index.js";
 import { LocalWorkerError } from "../../shared/utils/workerError.util.js";
 import * as z from "zod/v4";
@@ -50,7 +51,7 @@ export function createHostedWorkerApi(
       form.set(
         "artifact",
         new Blob([new Uint8Array(bytes)], {
-          type: metadata.format === "stl" ? "model/stl" : "model/3mf",
+          type: ARTIFACT_FORMATS[metadata.format].mimeType,
         }),
         `model.${metadata.format}`,
       );

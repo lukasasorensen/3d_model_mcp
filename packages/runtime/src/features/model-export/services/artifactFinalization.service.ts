@@ -1,5 +1,5 @@
 import {
-  CAD_LIMITS,
+  ARTIFACT_FORMATS,
   exportFilename,
   exportMetadataSchema,
 } from "@theoryfoundry/contracts";
@@ -23,10 +23,7 @@ export class ExportArtifactFinalizationService {
   ): Promise<ReturnType<typeof exportMetadataSchema.parse>> {
     if (
       !bytes.byteLength ||
-      bytes.byteLength >
-        (row.format === "stl"
-          ? CAD_LIMITS.previewBytes
-          : CAD_LIMITS.exportBytes)
+      bytes.byteLength > ARTIFACT_FORMATS[row.format].byteLimit
     ) {
       throw new CadDomainError(
         "ARTIFACT_LIMIT_EXCEEDED",
@@ -50,7 +47,7 @@ export class ExportArtifactFinalizationService {
       revision: row.revision_id,
       sourceHash: row.source_hash,
       format: row.format,
-      mimeType: row.format === "stl" ? "model/stl" : "model/3mf",
+      mimeType: ARTIFACT_FORMATS[row.format].mimeType,
       filename: exportFilename(
         row.name,
         row.project_id,
