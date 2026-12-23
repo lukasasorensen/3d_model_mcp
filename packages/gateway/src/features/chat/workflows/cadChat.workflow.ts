@@ -108,7 +108,8 @@ export async function* streamCadChat(
         sensitiveValues,
         nextRound: () => ++toolRounds,
         fail: (code, abort) => {
-          terminalFailure ??= code;
+          // A transport error is provisional until a tool aborts the turn.
+          if (abort || !terminalFailure) terminalFailure = code;
           if (abort) executionAbort.abort();
         },
       });

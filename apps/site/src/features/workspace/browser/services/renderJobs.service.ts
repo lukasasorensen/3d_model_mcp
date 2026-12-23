@@ -59,11 +59,14 @@ export function createRenderSources(
         });
         if (response.status === 204) return;
         if (response.status !== 200) throw new Error("Render claim failed.");
-        const payload: unknown = await response.json();
-        if (!payload || typeof payload !== "object" || !("job" in payload))
-          throw new Error("Invalid job response.");
-        const job = schema.parse(payload.job);
-        return (watch) => execute(job, signal, watch);
+        // A 200 consumes a job. Let the scheduler queue the next pass before decoding.
+        return async (watch): Promise<void> => {
+          const payload: unknown = await response.json();
+          signal.throwIfAborted();
+          if (!payload || typeof payload !== "object" || !("job" in payload))
+            throw new Error("Invalid job response.");
+          return execute(schema.parse(payload.job), signal, watch);
+        };
       },
     };
   }

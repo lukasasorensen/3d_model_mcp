@@ -202,6 +202,74 @@ test("atomically blocks parallel fresh-candidate repair bypass before MCP invoca
   assert.equal(events.at(-1).outcome, "failed");
 });
 
+for (const scenario of [
+  "parallel result",
+  "sequential result",
+  "repair budget",
+]) {
+  test(
+    "a transport failure cannot mask a later limit for " + scenario,
+    async () => {
+      const read = {
+        id: "first",
+        name: "get_project_state",
+        args: { projectId: request.projectId },
+      };
+      const repair = scenario === "repair budget";
+      const calls = repair
+        ? Array.from({ length: CHAT_LIMITS.maxRepairAttempts + 2 }, (_, i) => ({
+            id: "proposal-" + i,
+            name: "propose_model_source",
+            args: {
+              projectId: request.projectId,
+              parentRevision: null,
+              source: "cube(1);",
+            },
+          }))
+        : [{ ...read, id: "second" }];
+      const rounds =
+        scenario === "parallel result"
+          ? [[read, ...calls]]
+          : [read, ...calls].map((call) => [call]);
+      let invoked = 0;
+      const events = await collect(
+        streamCadChat(request, {
+          provider: {
+            id: "mixed-failures",
+            createModel: () =>
+              new FakeToolCallingModel({ toolCalls: [...rounds, []] }),
+          },
+          client: exactClient(async () => {
+            if (++invoked === 1) throw new Error("transport");
+            return {
+              isError: false,
+              structuredContent: repair
+                ? {
+                    candidate: {
+                      candidateId: "candidate-" + invoked,
+                      state: "CREATED",
+                    },
+                  }
+                : { value: "a".repeat(CAD_LIMITS.toolResultBytes + 1) },
+            };
+          }),
+        }),
+      );
+      assert.equal(
+        events.find((event) => event.type === "tool_result")?.code,
+        "MCP_FAILURE",
+      );
+      assert.equal(invoked, repair ? CHAT_LIMITS.maxRepairAttempts + 2 : 2);
+      assert.equal(events.at(-2).type, "error");
+      assert.equal(
+        events.at(-2).code,
+        repair ? "REPAIR_LIMIT_EXCEEDED" : "TOOL_RESULT_TOO_LARGE",
+      );
+      assert.equal(events.at(-1).outcome, "failed");
+    },
+  );
+}
+
 test("rejects oversized UTF-8 MCP results before model context", async () => {
   const provider = {
     id: "oversized-result",

@@ -111,6 +111,73 @@ void test("preview invalidations coalesce into a single new pass after release",
     "false",
   ]);
 });
+function exportClaim(): Response {
+  return Response.json({
+    job: {
+      jobId: "export",
+      projectId: "project",
+      revision: "revision",
+      source: "cube(1);",
+      sourceHash: "a".repeat(64),
+      token: "b".repeat(64),
+      deadline: new Date().toISOString(),
+      format: "stl",
+    },
+  });
+}
+
+for (const kind of ["export", "preview"]) {
+  void test(
+    "a malformed " + kind + " claim does not strand the next export",
+    async () => {
+      let malformed = false;
+      let delivered = false;
+      const uploads: Headers[] = [];
+      const scheduler = fixture(
+        createRenderSources(
+          { ...jobs, remoteEnabled: false, localEnabled: kind === "preview" },
+          async (url, init) => {
+            const path = String(url);
+            if (!malformed && path.endsWith("/" + kind + "-jobs/claim")) {
+              malformed = true;
+              return kind === "export"
+                ? new Response('{"job":')
+                : Response.json({ job: {} });
+            }
+            if (
+              malformed &&
+              !delivered &&
+              path.endsWith("/export-jobs/claim")
+            ) {
+              delivered = true;
+              return exportClaim();
+            }
+            if (path.endsWith("/export-jobs/complete")) {
+              uploads.push(new Headers(init?.headers));
+              return Response.json({ accepted: true });
+            }
+            return new Response(null, { status: 204 });
+          },
+        ),
+      );
+      await scheduler.wake();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.ok(
+        scheduler.events.some((message) => message.includes("unavailable")),
+      );
+      assert.equal(uploads.length, 1);
+      assert.equal(uploads[0]?.get("x-export-id"), "export");
+      assert.equal(uploads[0]?.has("x-export-failed"), false);
+      assert.deepEqual(
+        scheduler.events.filter(
+          (event) => event === "acquire" || event === "release",
+        ),
+        ["acquire", "release", "acquire", "release", "acquire", "release"],
+      );
+    },
+  );
+}
+
 for (const abort of [false, true]) {
   void test(
     "export with MCP disabled " +
@@ -127,18 +194,7 @@ for (const abort of [false, true]) {
           if (String(url).endsWith("/claim")) {
             if (claimed) return new Response(null, { status: 204 });
             claimed = true;
-            return Response.json({
-              job: {
-                jobId: "export",
-                projectId: "project",
-                revision: "revision",
-                source: "cube(1);",
-                sourceHash: "a".repeat(64),
-                token: "b".repeat(64),
-                deadline: new Date().toISOString(),
-                format: "stl",
-              },
-            });
+            return exportClaim();
           }
           uploads.push(new Headers(init?.headers));
           started.resolve();
