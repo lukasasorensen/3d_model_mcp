@@ -1,5 +1,9 @@
+import { ARTIFACT_FILES } from "../artifactFiles.constants.js";
 import {
+  artifactFormatSchema,
+  artifactMimeTypeSchema,
   boundingBoxSchema,
+  ARTIFACT_FORMATS,
   CAD_LIMITS,
   candidateRecordSchema,
   diagnosticSchema,
@@ -18,9 +22,9 @@ import { CadDomainError } from "./cadDomainError.util.js";
 
 const renderedArtifactSchema = z
   .object({
-    format: z.enum(["stl", "3mf"]),
+    format: artifactFormatSchema,
     bytes: z.instanceof(Uint8Array),
-    mimeType: z.enum(["model/stl", "model/3mf"]),
+    mimeType: artifactMimeTypeSchema,
     triangleCount: z.number().int().nonnegative(),
     boundingBox: boundingBoxSchema,
     tessellation: z
@@ -44,7 +48,7 @@ export const renderValidationResultSchema = z
   .strict();
 
 export interface PreparedRenderArtifact {
-  filename: "preview.stl" | "export.3mf";
+  filename: (typeof ARTIFACT_FILES)[keyof typeof ARTIFACT_FILES];
   bytes: Uint8Array;
   manifest: CandidateRecord["artifacts"][number];
 }
@@ -108,22 +112,21 @@ export function evaluateRenderResult(input: {
         "Renderer returned duplicate artifact content.",
       );
     formats.add(artifact.format);
-    const byteLimit =
-      artifact.format === "stl"
-        ? CAD_LIMITS.previewBytes
-        : CAD_LIMITS.exportBytes;
+    const {
+      byteLimit,
+      triangleLimit,
+      mimeType: expectedMimeType,
+    } = ARTIFACT_FORMATS[artifact.format];
     if (
       artifact.bytes.byteLength > byteLimit ||
-      (artifact.format === "stl" &&
-        artifact.triangleCount > CAD_LIMITS.previewTriangles)
+      (triangleLimit !== null && artifact.triangleCount > triangleLimit)
     ) {
       return rejection(
         "ARTIFACT_LIMIT_EXCEEDED",
         "Rendered artifact exceeds configured limits.",
       );
     }
-    const expectedMimeType =
-      artifact.format === "stl" ? "model/stl" : "model/3mf";
+
     if (artifact.mimeType !== expectedMimeType)
       return rejection(
         "ARTIFACT_TYPE_MISMATCH",
@@ -152,7 +155,7 @@ export function evaluateRenderResult(input: {
         "Renderer returned invalid artifact metadata.",
       );
     artifacts.push({
-      filename: artifact.format === "stl" ? "preview.stl" : "export.3mf",
+      filename: ARTIFACT_FILES[artifact.format],
       bytes: artifact.bytes,
       manifest: manifest.data,
     });
@@ -183,18 +186,17 @@ export function assertArtifactSet(
 ): void {
   const formats = new Set<string>();
   for (const artifact of artifacts) {
-    const byteLimit =
-      artifact.format === "stl"
-        ? CAD_LIMITS.previewBytes
-        : CAD_LIMITS.exportBytes;
-    const expectedMimeType =
-      artifact.format === "stl" ? "model/stl" : "model/3mf";
+    const {
+      byteLimit,
+      triangleLimit,
+      mimeType: expectedMimeType,
+    } = ARTIFACT_FORMATS[artifact.format];
+
     if (
       formats.has(artifact.format) ||
       artifact.mimeType !== expectedMimeType ||
       artifact.byteSize > byteLimit ||
-      (artifact.format === "stl" &&
-        artifact.triangleCount > CAD_LIMITS.previewTriangles) ||
+      (triangleLimit !== null && artifact.triangleCount > triangleLimit) ||
       artifact.sourceHash !== sourceHash ||
       (sourceRevision !== undefined &&
         artifact.sourceRevision !== sourceRevision)

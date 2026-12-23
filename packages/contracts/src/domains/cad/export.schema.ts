@@ -1,3 +1,8 @@
+import {
+  artifactFormatSchema,
+  artifactMimeTypeSchema,
+} from "./artifact.schema.js";
+import { CAD_LIMITS } from "./cad.constants.js";
 import * as z from "zod/v4";
 
 export const exportMetadataSchema = z
@@ -6,15 +11,11 @@ export const exportMetadataSchema = z
     projectId: z.string(),
     revision: z.string(),
     sourceHash: z.string().regex(/^[a-f0-9]{64}$/),
-    format: z.enum(["stl", "3mf"]),
-    mimeType: z.enum(["model/stl", "model/3mf"]),
+    format: artifactFormatSchema,
+    mimeType: artifactMimeTypeSchema,
     filename: z.string(),
     hash: z.string().regex(/^[a-f0-9]{64}$/),
-    byteSize: z
-      .number()
-      .int()
-      .positive()
-      .max(25 * 1024 * 1024),
+    byteSize: z.number().int().positive().max(CAD_LIMITS.exportBytes),
     expiresAt: z.string().datetime(),
   })
   .strict();
@@ -31,7 +32,7 @@ export const exportJobSchema = z
     revision: z.string(),
     source: z.string().max(256 * 1024),
     sourceHash: z.string().regex(/^[a-f0-9]{64}$/),
-    format: z.enum(["stl", "3mf"]),
+    format: artifactFormatSchema,
     token: z.string().regex(/^[a-f0-9]{64}$/),
     deadline: z.string().datetime(),
   })

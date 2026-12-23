@@ -1,4 +1,4 @@
-import { CAD_LIMITS } from "@theoryfoundry/contracts";
+import { ARTIFACT_FORMATS, CAD_LIMITS } from "@theoryfoundry/contracts";
 import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import type { ExportRow } from "../../domains/worker/index.js";
@@ -53,8 +53,7 @@ export async function reserveExport(
   );
   if (existing.rows[0])
     return { row: existing.rows[0], created: false, source };
-  const limit =
-    input.format === "stl" ? CAD_LIMITS.previewBytes : CAD_LIMITS.exportBytes;
+  const limit = ARTIFACT_FORMATS[input.format].byteLimit;
   const usage = await client.query(
     `SELECT COALESCE(sum(reserved_bytes),0) AS total,
     COALESCE(sum(CASE WHEN owner_id=$1 THEN reserved_bytes ELSE 0 END),0) AS owned FROM model_exports

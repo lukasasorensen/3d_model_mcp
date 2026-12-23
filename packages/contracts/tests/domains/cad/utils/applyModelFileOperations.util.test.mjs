@@ -102,3 +102,42 @@ test("strict v2 presentation validates complete permutations and bounded subsets
     false,
   );
 });
+
+test("editor batches resolve references at the end and clean up hidden targets", () => {
+  const transform = {
+    position: [2, 0, 0],
+    rotation: [0, 0, 0],
+    scale: [1, 1, 1],
+  };
+  const result = applyModelFileOperations(base, [
+    { op: "set_file_visibility", id: "b", visible: false },
+    { op: "set_object_visibility", id: "b", visible: false },
+    { op: "remove_file", id: "b" },
+    { op: "remove_object", id: "b" },
+    { op: "set_object_transform", id: "a", transform },
+  ]);
+  assert.deepEqual(result.presentation, {
+    fileOrder: ["a"],
+    objectOrder: ["a"],
+    hiddenFileIds: [],
+    hiddenObjectIds: [],
+  });
+  assert.deepEqual(result.objects[0].transform, transform);
+  assert.deepEqual(result.composition.objectIds, ["a"]);
+});
+test("indexed failures roll back the entire batch even when a file has the same ID", () => {
+  const before = structuredClone(base);
+  assert.throws(
+    () =>
+      applyModelFileOperations(base, [
+        { op: "remove_object", id: "b" },
+        { op: "rename_object", id: "b", name: "Gone" },
+      ]),
+    (error) => {
+      assert.deepEqual(error.issues[0].path, ["operations", 1]);
+      assert.equal(error.issues[0].message, "Object ID does not exist.");
+      return true;
+    },
+  );
+  assert.deepEqual(base, before);
+});

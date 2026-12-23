@@ -31,3 +31,17 @@ export const RENDERER_ISOLATION_LIMITS = Object.freeze({
   nanoCpus: 1_000_000_000,
   pidsLimit: 128,
 });
+
+export const ARTIFACT_FORMATS = Object.freeze({
+  stl: Object.freeze({
+    mimeType: "model/stl",
+    byteLimit: CAD_LIMITS.previewBytes,
+    triangleLimit: CAD_LIMITS.previewTriangles,
+  }),
+  "3mf": Object.freeze({
+    mimeType: "model/3mf",
+    byteLimit: CAD_LIMITS.exportBytes,
+    triangleLimit: null,
+  }),
+} as const);
+export type ArtifactFormat = keyof typeof ARTIFACT_FORMATS;

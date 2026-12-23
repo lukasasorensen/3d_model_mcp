@@ -4,7 +4,7 @@ import {
   workerExportLeaseSchema,
   workerExportStatusSchema,
   workerExportCapabilitySchema,
-  CAD_LIMITS,
+  ARTIFACT_FORMATS,
   type ExportReceipt,
 } from "@theoryfoundry/contracts";
 import type { ComputeDependencies } from "../compute.port.js";
@@ -85,10 +85,7 @@ export async function exportLocally(
     const bytes = Buffer.from(result.encoded, "base64");
     if (
       !bytes.length ||
-      bytes.length >
-        (lease.format === "stl"
-          ? CAD_LIMITS.previewBytes
-          : CAD_LIMITS.exportBytes) ||
+      bytes.length > ARTIFACT_FORMATS[lease.format].byteLimit ||
       bytes.toString("base64") !== result.encoded
     )
       throw new LocalWorkerError(
