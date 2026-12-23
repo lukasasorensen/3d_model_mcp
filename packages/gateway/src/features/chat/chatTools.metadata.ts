@@ -165,3 +165,9 @@ export const toolSpecs = [
 }>;
 
 export type ChatToolSpec = (typeof toolSpecs)[number];
+
+export function isPromotionTool(name: CadToolName): boolean {
+  return toolSpecs.some(
+    (spec) => spec.name === name && spec.policy.result === "promotion",
+  );
+}

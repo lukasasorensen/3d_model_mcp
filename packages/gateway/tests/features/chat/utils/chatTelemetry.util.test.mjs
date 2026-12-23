@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {
+  isPromotionTool,
+  toolSpecs,
+} from "../../../../dist/features/chat/chatTools.metadata.js";
 import { projectChatTelemetry } from "../../../../dist/features/chat/utils/chatTelemetry.util.js";
 const base = {
   version: "3",
@@ -8,6 +12,29 @@ const base = {
   sequence: 1,
   timestamp: new Date().toISOString(),
 };
+test("stale conflicts follow each registered tool's result policy", () => {
+  for (const { name, policy } of toolSpecs) {
+    const promotes = policy.result === "promotion";
+    assert.equal(isPromotionTool(name), promotes, name);
+    const { samples } = projectChatTelemetry({
+      ...base,
+      type: "tool_result",
+      tool: name,
+      toolCallId: "turn-t1",
+      outcome: "error",
+      code: "STALE_REVISION",
+    });
+    const conflicts = samples.filter(
+      (sample) => sample.name === "promotion_conflict_count",
+    );
+    assert.deepEqual(
+      conflicts.map((sample) => sample.labels.operation),
+      promotes ? [name] : [],
+      name,
+    );
+  }
+});
+
 test("terminal metrics share outcome and bounded failure labels", () => {
   const { samples, record } = projectChatTelemetry(
     { ...base, type: "done", outcome: "failed", toolRounds: 4 },
