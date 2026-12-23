@@ -1,0 +1,128 @@
+name: Prepare hosted plugin prerelease
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the public catalog, tag and GitHub prerelease
+        type: boolean
+        default: false
+      confirm_version:
+        description: For publication, enter the exact version without the v prefix
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosted-plugin-release
+  cancel-in-progress: false
+
+env:
+  DISTRIBUTION: lukasasorensen/theoryfoundry-plugins
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      digest: ${{ steps.stage.outputs.digest }}
+    steps:
+      - name: Require the production branch
+        run: test "$GITHUB_REF" = refs/heads/master
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm verify
+      - run: pnpm pack:plugins --release
+      - name: Inspect packages and rehearse the public commit
+        id: stage
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          CONFIRM: ${{ inputs.confirm_version }}
+        run: |
+          git diff --exit-code HEAD
+          git clone --no-checkout --branch main "https://github.com/$DISTRIBUTION.git" "$RUNNER_TEMP/public"
+          args=()
+          if [[ "$PUBLISH" == true ]]; then args+=("--confirm=$CONFIRM"); fi
+          node tooling/mcp-plugin/stageDistribution.script.mjs \
+            --candidate dist/mcp-plugins --repository "$RUNNER_TEMP/public" "${args[@]}"
+          sha256sum dist/mcp-plugins/*.zip >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the verified packages and hidden marketplace files
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: hosted-plugins-${{ steps.stage.outputs.tag }}-${{ github.run_attempt }}
+          path: dist/mcp-plugins/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: prepare
+    if: inputs.publish && github.ref == 'refs/heads/master'
+    environment: hosted-plugin-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact }}
+          merge-multiple: true
+          path: dist/mcp-plugins
+      - name: Check the reviewed artifact against current public main
+        id: stage
+        env:
+          CONFIRM: ${{ inputs.confirm_version }}
+          DIGEST: ${{ needs.prepare.outputs.digest }}
+        run: |
+          git clone --no-checkout --branch main "https://github.com/$DISTRIBUTION.git" "$RUNNER_TEMP/public"
+          node tooling/mcp-plugin/stageDistribution.script.mjs \
+            --candidate dist/mcp-plugins --repository "$RUNNER_TEMP/public" \
+            --confirm="$CONFIRM" --digest="$DIGEST"
+      - name: Reject an outdated production commit after approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
+      - name: Push main and tag together and create a prerelease
+        working-directory: dist/mcp-plugins
+        env:
+          GH_TOKEN: ${{ secrets.PLUGIN_DISTRIBUTION_TOKEN }}
+          TAG: ${{ steps.stage.outputs.tag }}
+          ARCHIVES: ${{ steps.stage.outputs.archives }}
+        run: |
+          test -n "$GH_TOKEN"
+          read -ra files <<< "$ARCHIVES"
+          git -C "$RUNNER_TEMP/public" -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
+          gh release create "$TAG" "${files[@]}" --repo "$DISTRIBUTION" \
+            --verify-tag --prerelease --latest=false --title "TheoryFoundry CAD $TAG" \
+            --notes "Hosted Codex and Claude Code plugins. Public directory approval is tracked separately."
+      - name: Compare anonymous downloads with both ZIPs
+        working-directory: dist/mcp-plugins
+        env:
+          TAG: ${{ steps.stage.outputs.tag }}
+          ARCHIVES: ${{ steps.stage.outputs.archives }}
+        run: |
+          read -ra files <<< "$ARCHIVES"
+          for file in "${files[@]}"; do
+            curl --fail --silent --show-error --location --retry 4 --retry-all-errors \
+              "https://github.com/$DISTRIBUTION/releases/download/$TAG/$file" -o "$RUNNER_TEMP/$file"
+            cmp "$file" "$RUNNER_TEMP/$file"
+          done
+          echo "Verified https://github.com/$DISTRIBUTION/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
