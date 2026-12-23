@@ -92,6 +92,7 @@ export function projectChatTelemetry(
     });
   if (
     event.type === "tool_result" &&
+    event.tool === "promote_candidate" &&
     event.outcome === "error" &&
     event.code === "STALE_REVISION"
   )
@@ -100,9 +101,9 @@ export function projectChatTelemetry(
       value: 1,
       labels: {
         service: "gateway",
-        operation: "promote_candidate",
+        operation: event.tool,
         outcome: "failure",
-        diagnosticCode: "STALE_REVISION",
+        diagnosticCode: event.code,
       },
     });
   if (event.type === "artifact")

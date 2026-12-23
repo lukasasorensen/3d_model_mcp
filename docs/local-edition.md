@@ -33,10 +33,10 @@ fixed afterward. `THEORYFOUNDRY_LOCAL_HOME` selects a separate installation.
 `THEORYFOUNDRY_CONNECTION_HOME` can separately select the CLI connection profile.
 The CLI refuses remote Docker contexts and pins the inspected local Unix socket.
 
-The current release set is application/plugin **0.22.2**, worker **0.8.1**,
-contracts **0.10.3**, gateway **0.7.2**, runtime **0.12.2**, MCP **0.7.0**,
+The current release set is application/plugin **0.22.3**, worker **0.8.1**,
+contracts **0.10.3**, gateway **0.7.3**, runtime **0.12.2**, MCP **0.7.0**,
 site **0.19.4**, PostgreSQL **18**. Packaged image names are
-`theoryfoundry/local-app:0.22.2` and `theoryfoundry/local-tooling:0.22.2`. They can be
+`theoryfoundry/local-app:0.22.3` and `theoryfoundry/local-tooling:0.22.3`. They can be
 loaded from reviewed image archives or built from the explicit checkout with
 `--source`. Nothing publishes images, npm packages or plugins automatically.
 
