@@ -3,6 +3,7 @@ import type {
   MetricSample,
   ObservabilityEnvelope,
 } from "@theoryfoundry/contracts";
+import { isPromotionTool } from "../chatTools.metadata.js";
 
 function terminalMetrics(
   event: Extract<ChatEvent, { type: "done" }>,
@@ -93,16 +94,17 @@ export function projectChatTelemetry(
   if (
     event.type === "tool_result" &&
     event.outcome === "error" &&
-    event.code === "STALE_REVISION"
+    event.code === "STALE_REVISION" &&
+    isPromotionTool(event.tool)
   )
     samples.push({
       name: "promotion_conflict_count",
       value: 1,
       labels: {
         service: "gateway",
-        operation: "promote_candidate",
+        operation: event.tool,
         outcome: "failure",
-        diagnosticCode: "STALE_REVISION",
+        diagnosticCode: event.code,
       },
     });
   if (event.type === "artifact")

@@ -181,3 +181,87 @@ test("emits invalid-candidate, promotion-conflict, render, and recovery metrics 
   );
   assert.ok(metrics.some((sample) => sample.name === "recovery_action_count"));
 });
+
+const promotion = {
+  name: "promote_candidate",
+  args: { candidateId: "candidate-1", expectedParentRevision: null },
+};
+for (const { name, args, code, conflicts } of [
+  { ...promotion, code: "STALE_REVISION", conflicts: 1 },
+  { ...promotion, code: "INVALID_CANDIDATE", conflicts: 0 },
+  { ...promotion, code: undefined, conflicts: 0 },
+  {
+    name: "propose_model_source",
+    args: { parentRevision: "revision-old", source: "cube(1);" },
+    code: "STALE_REVISION",
+    conflicts: 0,
+  },
+  {
+    name: "export_model",
+    args: { revision: "revision-old", format: "stl" },
+    code: "STALE_REVISION",
+    conflicts: 0,
+  },
+]) {
+  test(`${name} ${code ?? "success"} increments promotion_conflict_count by ${conflicts}`, async () => {
+    const records = [];
+    const metrics = [];
+    const call = {
+      id: "call",
+      name,
+      args: { projectId: request.projectId, ...args },
+    };
+    const events = await collect(
+      streamCadChat(request, {
+        provider: {
+          id: "promotion-telemetry",
+          createModel: () =>
+            new FakeToolCallingModel({ toolCalls: [[call], []] }),
+        },
+        client: exactClient(async () =>
+          code
+            ? { isError: true, error: { code, message: "rejected" } }
+            : {
+                isError: false,
+                structuredContent: {
+                  revision: {
+                    revisionId: "revision-1",
+                    candidateId: "candidate-1",
+                  },
+                },
+              },
+        ),
+        createObservabilitySink: () => ({
+          record: (event) => records.push(event),
+          metric: (sample) => metrics.push(sample),
+        }),
+      }),
+    );
+    const results = events.filter((event) => event.type === "tool_result");
+    assert.equal(results.length, 1);
+    const [result] = results;
+    assert.equal(result.tool, name);
+    assert.equal(result.outcome, code ? "error" : "success");
+    assert.equal(result.code, code);
+    const record = records.find(
+      (entry) =>
+        entry.event === "chat.tool_result" &&
+        entry.toolCallId === result.toolCallId,
+    );
+    assert.equal(record.outcome, code ? "failure" : "success");
+    assert.equal(record.diagnosticCode, code);
+    const samples = metrics.filter(
+      (sample) => sample.name === "promotion_conflict_count",
+    );
+    assert.equal(samples.length, conflicts);
+    if (conflicts) {
+      assert.equal(samples[0].value, 1);
+      assert.deepEqual(samples[0].labels, {
+        service: "gateway",
+        operation: "promote_candidate",
+        outcome: "failure",
+        diagnosticCode: "STALE_REVISION",
+      });
+    }
+  });
+}
