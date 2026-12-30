@@ -2,16 +2,15 @@
 
 `list_model_parameters` discovers revision-owned definitions. `edit_parameters`
 creates one immutable candidate from a batch of edits. Both use the existing
-[generated document workflow](project-parameters.md). Hosted MCP, local-worker
-MCP/CLI and sidebar chat expose these tools. The [editor](working-model.md)
-edits values only.
+[generated document workflow](project-parameters.md). The [editor](working-model.md)
+changes parameter values. Use these tools to manage definitions.
 
 ## Read and edit
 
 List with `{ "projectId": "example" }`, optionally adding `revision` for history.
 The result contains `revision` and `parameters`, including current/default values,
 labels, constraints and control metadata. Empty projects return a null revision and
-an empty list. Use `read_model_source` for the separate editable body.
+an empty list. Use `read_model_source` for the editable body or file snapshot.
 
 ```json
 {
@@ -58,20 +57,13 @@ an explicit body. Adoption never discovers variables, strips declarations or
 parses headers. Binding rename/deletion must explicitly update any old references
 in `modelBody`; no unmanaged declaration is silently preserved.
 
-Edits always resolve from the immutable named parent, including retry requests
-after current advances. Existing candidate identity includes the resulting body,
-assembled source, canonical snapshot, parent and request/tool IDs. Semantically
-equivalent batches with that same identity reuse the candidate. Changed inputs do
-not reuse a different document; fresh stale proposals are rejected. Current
-proposal restrictions apply after exact candidate lookup, preserving historical
-replay. Historical reads and restore retain their existing behavior.
+For multi-file projects, omit `modelBody`. The edit retains the full
+[model file snapshot](model-files.md). Use a complete proposal to change
+file bodies and parameter bindings together.
 
-Owner checks apply before reads and proposals. The repository rechecks current
-parent under its existing transaction/lock when creating or promoting a candidate.
-A concurrent UI or AI edit cannot silently overwrite the accepted revision.
-Rejected/cancelled renders and stale promotion retain the previous source, body,
-values and artifacts. Diagnostics identify invalid operation/snapshot paths and
-preserve existing binding/body/render errors.
+Retry with the same parent, resulting document and request/tool IDs. See
+[retry identity](project-parameters.md#inheritance-retry-and-restore) and
+[validation and promotion](cad-operations.md#recoverable-validation-and-downloadable-mcp-exports).
 
 Sidebar chat passes bounded parameter diagnostics to the model for repairs.
 It redacts credentials, sensitive paths and source text from public error events.

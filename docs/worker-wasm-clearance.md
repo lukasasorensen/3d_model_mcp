@@ -94,8 +94,8 @@ these direct calls within the same JS worker. Three.js consumes the resulting me
 OAuth/project services live outside the renderer. Review the actual dependency
 graph and delivered bundles, not simply the presence of separate files.
 
-The website also sends the same integration and JS/WASM to users' browsers.
-Therefore this review must cover browser distribution as well as npm. Review the [third-party notices](../packages/local-worker/THIRD_PARTY_NOTICES.md) alongside the actual bundles.
+The website sends the same integration and JS/WASM to browsers. Review the
+[third-party notices](../packages/local-worker/THIRD_PARTY_NOTICES.md) alongside both bundles.
 
 The official [OpenSCAD Playground license inventory](https://github.com/openscad/openscad-playground/blob/main/LICENSE.md)
 describes its own deployment under GPLv3 because of linked dependencies. This does
@@ -103,7 +103,7 @@ not establish the license of our exact snapshot or grant TheoryFoundry permissio
 it is a concrete reason to review all linked components and the applicable GPL
 version rather than relying only on OpenSCAD's GPLv2 COPYING text.
 
-## Send-ready upstream inquiry — not sent
+## Draft inquiry for upstream
 
 To: `info@openscad.org`, the [official general-inquiry contact](https://openscad.org/about.html#contact).
 Subject: Source/build provenance and licensing contact for July 20, 2026 WASM
@@ -118,7 +118,7 @@ Subject: Source/build provenance and licensing contact for July 20, 2026 WASM
 >
 > Could you confirm the full source revision and producing build/job, and provide
 > the corresponding source/build materials, recursive dependencies, patches and
-> notices? The currently published openscad/wasm-base-release:latest resolves to
+> notices? The October 30, 2026 listing for openscad/wasm-base-release:latest showed
 > sha256:f73d33d5f2fd4c7ae4d3aaacb1e2e2deb193b878b38bb80c8235c933ac340c66
 > (June 14, 2025). Was this the image used? The historical recipe clones some
 > dependencies from moving branches, so we cannot reconstruct their exact source
@@ -139,7 +139,7 @@ Subject: Source/build provenance and licensing contact for July 20, 2026 WASM
 >
 > Thank you.
 
-Sending the draft requires the owner's instruction.
+Confirm the current registry digest before sending. Obtain the owner’s instruction first.
 
 ## Required written resolution
 

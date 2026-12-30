@@ -85,5 +85,4 @@ history fails closed.
 `pnpm verify` checks formatting without rewriting, naming and file size, resolved
 module/layer/barrel dependencies, browser bundles, package boundaries, tests and
 production builds. Source checks cover workspace aliases, type-only imports,
-cycles and unresolved imports. See [enforcement details](architecture-enforcement.md)
-or run `pnpm test:list` for current test ownership.
+cycles and unresolved imports. See [enforcement details](architecture-enforcement.md).

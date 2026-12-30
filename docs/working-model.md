@@ -49,9 +49,9 @@ keeps the parent snapshot. The request limit is twice the source byte limit plus
   parent. Cancellation can race promotion. Retry with the original request identity
   to reconcile the outcome against revision history.
 
-The preview cache retains up to eight successful renders with a 20 MiB mesh
-budget. Cache hits retain renderer diagnostics for browser validation. Draft
-identity also includes non-geometric changes such as layer names and order.
+The [renderer cache](../packages/browser-renderer/README.md) retains diagnostics
+for validation. Draft identity includes layer names and order even when geometry
+is unchanged.
 
 ## Parameter endpoint
 

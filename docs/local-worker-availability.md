@@ -1,7 +1,7 @@
 # Local worker availability
 
 Set `THEORYFOUNDRY_REMOTE_MCP_ENABLED=1` for hosted MCP. The project and
-Connected Apps dialogs offer Codex and Claude Code with browser rendering.
+Connected apps dialogs offer Codex and Claude Code with browser rendering.
 Set `THEORYFOUNDRY_LOCAL_WORKER_ENABLED=1` as well to offer **On your Mac**.
 Only the exact string `1` enables either flag. Both default to `0` in Coolify.
 These settings are independent of Unleash. See [MCP clients](mcp-clients.md)
@@ -9,19 +9,12 @@ for setup and [worker authentication](local-worker-authentication.md) for provis
 
 ## API gates
 
-All worker operations use the same server policy, independently of UI visibility:
+The [worker API](local-worker-api.md) covers validation, preview source and exports.
+The server checks both flags independently of UI visibility.
 
-| Route prefix             | Operations                                        |
-| ------------------------ | ------------------------------------------------- |
-| `/v1/worker/validation/` | `begin`, `status`, `complete`, `cancel`           |
-| `/v1/worker/exports/`    | `begin`, `status`, multipart `complete`, `cancel` |
-| `/v1/worker/preview/`    | `source`                                          |
-
-When either flag is disabled, these nine POST routes return 404 `NOT_FOUND` with
+When either flag is disabled, all nine POST routes return 404 `NOT_FOUND` with
 `Cache-Control: no-store` before origin checks, authentication, body reads or
-service/database creation. When enabled, existing OAuth bearer authentication,
-resource/scope/current-grant checks, origin restrictions, input limits, ownership,
-leases, error responses and idempotency remain authoritative.
+service/database creation.
 
 The worker OAuth client and [AI companion](ai-connections.md#local-companion)
 use remote MCP authorization independently of the rendering flag. Existing grants
@@ -29,7 +22,7 @@ cannot bypass disabled endpoints.
 
 ## Rollout and rollback
 
-1. Before enabling, complete the [distribution review and client checks](worker-release.md).
+1. Before public rollout, complete the [distribution review and client checks](worker-release.md).
    Apply migrations and provision the worker OAuth client. Check the effective flags
    and commit in the running container after redeployment.
 2. Check both connection dialogs. With both flags enabled, verify validation, PNG,

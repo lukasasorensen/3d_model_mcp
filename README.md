@@ -35,5 +35,5 @@ stay local. MCP exports use temporary private storage and expiring links.
 - [CAD tools and exports](docs/cad-operations.md), [live updates](docs/project-live-updates.md) and [model files](docs/model-files.md)
 - [Shared panels](docs/reusable-panels.md) and [site accessibility checks](docs/site-controls.md)
 - [Security](docs/security.md), [erasure and recovery](docs/data-erasure.md) and [backup retention](docs/production-backup-retention.md)
-- [Worker authentication](docs/local-worker-authentication.md), [availability](docs/local-worker-availability.md) and [stdio](docs/local-stdio-worker.md)
+- [Worker authentication](docs/local-worker-authentication.md), [availability](docs/local-worker-availability.md), [stdio](docs/local-stdio-worker.md) and [API](docs/local-worker-api.md)
 - [Hosted plugin release](docs/plugin-release.md), [worker release](docs/worker-release.md) and [dependency and licensing review](docs/dependencies-and-licenses.md)

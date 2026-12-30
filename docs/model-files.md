@@ -40,11 +40,12 @@ The existing proposal operation accepts exactly one of legacy `source`, generate
 }
 ```
 
-Version 1 supports one explicit `union`, `difference`, or `intersection` over an
+Both versions support one explicit `union`, `difference`, or `intersection` over an
 ordered list of object IDs. Every object occurs exactly once. Difference subtracts
 later operands from the first. Object/file collection order has no geometric effect;
 only the explicit composition order does. Multiple objects can refer to the same
-file, and unused files remain in the snapshot. For visibility, order and transforms, see [model file tools](model-file-tools.md) and [object editing](modeling-interactions.md).
+file, and unused files remain in the snapshot. See [model file tools](model-file-tools.md)
+for visibility and order and [object editing](modeling-interactions.md) for transforms.
 
 Files are self-contained OpenSCAD bodies, each enclosed in its own `union()` block.
 This keeps local declarations separate and makes each object's geometry one CSG
@@ -55,7 +56,7 @@ delimiters and terminated strings/comments so they cannot escape the generated
 scope. Existing source-reference restrictions apply to every file, including unused
 files. The renderer still decides OpenSCAD syntax and geometry validity.
 
-The frozen v1 assembly is `operation() {\n` followed by each ordered object's
+For v1 without transforms, assembly is `operation() {\n` followed by each ordered object's
 `union() {\nBODY\n}` joined with LF, then `\n}`. Bodies are retained byte-for-byte;
 inserted LF prevents a trailing line comment swallowing a closing brace. IDs and
 names never enter generated code. Files and objects are canonicalized by ID for
@@ -65,36 +66,20 @@ are bounded independently to 256 KiB, with at most 64 files and 100 objects.
 
 ## Lifecycle, reads and compatibility
 
-Proposal resolution captures the full snapshot, body, parameters and exact source
-before validation. Missing/duplicate file or object references, invalid composition,
-invalid bodies and snapshot bounds fail clearly before persistence. Parameter binding
-checks cover all file bodies. The named parent's parameter snapshot is inherited
-when omitted, exactly as for single-body documents.
+A proposal captures the full snapshot, body, parameters and exact source.
+The server checks references, composition, bounds and parameter bindings in
+every file. Omitting `parameters` inherits the named parent's definitions and
+values. The [retry rules](project-parameters.md#inheritance-retry-and-restore)
+include the complete snapshot, so a label change can produce a new candidate
+with the same source hash.
 
-The existing candidate → validate/render → promote lifecycle accepts files and
-composition atomically with source, parameters and artifacts. Failed/cancelled renders,
-stale promotion and interrupted publication preserve accepted state. Retry identity
-includes the full snapshot, so label-only changes cannot reuse a different candidate
-even when source hashes match. Restore copies the historical snapshot and exact source;
-it does not regenerate historical bytes under new proposal rules. Reads verify stored
-snapshot assembly against the stored body/source. PostgreSQL ownership and transaction
-boundaries, filesystem locks, durable revision publication and atomic CURRENT remain.
-The filesystem adapter remains a trusted local workspace boundary, not multi-tenant
-storage; filenames are never materialized from user labels.
+Use [file tools](model-file-tools.md) to change an individual body or object.
+`edit_parameters` preserves the file snapshot and rejects `modelBody` overrides.
+To rename a binding and update file references together, submit a complete
+`modelFiles` proposal with the revised parameter definitions.
 
-`read_model_source` returns `modelFiles` plus parameters for multi-file revisions,
-`modelBody` plus parameters for generated single-body revisions, or legacy `source`.
-`sourceHash` always identifies the complete stored render input. Internal repository
-reads retain assembled source/body for rendering. Mutation replies and history omit
-file bodies/snapshots to keep responses bounded. Existing parameter controls remain
-editable; `edit_parameters` preserves the entire snapshot and rejects a body override
-on multi-file parents. File-body or binding-name changes require a complete proposal.
-Chat treats file bodies as source data and includes them in its existing redaction.
-
-Legacy records stay unchanged with no automatic file splitting. Supplying a complete
-`source`/`modelBody` proposal explicitly replaces the current document mode; older
-revisions retain their files. Older strict clients must upgrade before reading or
-editing multi-file documents. Dedicated file-management tools are documented in [model file tools](model-file-tools.md).
+A complete `source` or `modelBody` proposal can replace the current document
+mode. Existing revisions retain their files. See [source reads](project-parameters.md#reads-and-compatibility).
 
 ## Storage and verification
 

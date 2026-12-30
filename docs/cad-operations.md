@@ -13,8 +13,7 @@ and supports the canonical blank bracket, 100 mm width edit, gusset edit, and
 3MF export prompts for local demos and tests. Real-AI mode resolves the signed-in
 user's saved connection and optional per-turn connection/model selection. See
 [user-owned AI connections](ai-connections.md) for hosted tokens and local inference.
-The chat route pauses candidate validation until the originating browser reports the result
-of rendering the exact candidate source hash. Invalid code never replaces the current revision.
+Validation waits for the originating browser to render the exact candidate source.
 
 ## MCP model PNG previews
 
@@ -23,29 +22,20 @@ and local stdio. Provide `projectId`, optionally `revisionId` or `candidateId`
 (exclusive), and `view`. Omitted targets resolve to the current revision once.
 Candidates must already be `VALID`; previewing does not promote them.
 
-Views: `isometric` (default), `front`, `back`, `left`, `right`, `top`, `bottom`.
+Available views are `isometric` (default), `front`, `back`, `left`, `right`, `top`, `bottom`.
 Each call returns one automatically fitted 768×768 image with target/source/camera
 metadata. The browser uses its cached mesh or the pinned OpenSCAD worker and a
 separate Three.js canvas, preserving the visible viewer and historical selection.
 
-Keep the signed-in project tab visible. If no eligible tab has acknowledged SSE
-recently, the tool returns `BROWSER_REQUIRED` with a trusted project URL and
-instructions for clients with browser tools to open/focus it and retry. Clients
-without browser tools should show the link. `BROWSER_BUSY` means retry after the
-current work finishes, not open duplicate tabs. Browser opening is client-assisted.
+Keep the matching project tab visible for browser rendering. The [local worker](local-stdio-worker.md)
+can render with the tab closed. See [live updates](project-live-updates.md) for
+job lifecycle and deployment checks.
 
-Apply migrations with `pnpm db:migrate`, rebuild MCP with `pnpm mcp:build`, and
-restart the app and MCP processes. PNG previews use the existing database,
-notification connection, SSE stream, and HTTP port; no renderer service or shared
-filesystem is needed. Keep MCP tool timeouts at 120 seconds.
-
-See [project live updates](project-live-updates.md) for job lifecycle, security and a deployment checklist.
-
-### Project management tools
+## Project management tools
 
 `create_project` requires `name` (1–200 characters) and a nonempty `description`
 (up to 4,000 characters), and returns `{ project: { projectId, name, description, projectUrl } }`.
-The website labels the name as the project title.
+`list_projects` returns active projects.
 
 `update_project` accepts `projectId` and at least one of `name` or `description`.
 Omitted fields are preserved; the description must remain nonempty. Both tools
@@ -58,34 +48,45 @@ the project, including its history, export links and worker leases. See
 
 ## Recoverable validation and downloadable MCP exports
 
-The supported agent workflow is: create a project, use its returned `projectUrl`,
-inspect renderer availability, propose source, validate, inspect the PNG preview,
-promote explicitly, then call `export_model` with `stl` or `3mf`. Obtain fit-critical
-measurements before modeling, or disclose assumed dimensions. Geometry checks do
-not establish mechanical strength, fit, retention, or support-free printability.
+Use this sequence for an owned project. Obtain fit-critical measurements or
+state assumptions before modeling. Geometry checks cannot establish fit,
+strength or printability.
 
-`BROWSER_REQUIRED` includes the trusted URL and `retryable: true`; open or focus
-that project visibly and retry the same candidate. `BROWSER_BUSY` means wait for
-the existing renderer, not open another tab. Browser/worker failures, cancellation,
-and timeout leave the immutable candidate retryable. Each execution has a separate
-validation attempt; late completions cannot replace a later attempt's result.
-Compilation and geometry rejection remain terminal. Previously rejected candidates
-are not migrated back to editable state. Successful validation includes the mesh
-bounds, dimensions, triangle count, and the checks actually performed.
+1. Call `list_projects` or `create_project`. Use `get_project_state` to read
+   `currentRevision` and renderer availability. Use `read_model_source` for
+   the saved model when editing.
+2. Propose changes with `propose_model_source`, [parameter edits](ai-parameter-tools.md)
+   or [file operations](model-file-tools.md). Set `parentRevision` to the current
+   revision, or `null` for the first model. Supply `requestId` and `toolCallId`.
+3. Call `validate_and_render` with `projectId`, `candidateId` and
+   `previewProfile: "standard"`. Inspect diagnostics and geometry. For a
+   `VALID` candidate, call `get_model_preview` with the candidate ID.
+4. Call `promote_candidate` with `projectId`, `candidateId` and
+   `expectedParentRevision`. If the response is lost, check `list_revisions`
+   before retrying.
+5. Call `export_model` with `projectId`, the current `revision` and
+   `format: "stl"` or `"3mf"`. Download the receipt URL and compare file
+   size and SHA-256. The tool returns a receipt, so the client must save the file.
 
-`export_model` returns a file receipt.
-It pins the current revision when accepting the request. A later promotion does
-not change an in-progress export. Browser-generated bytes are uploaded, bounded,
-and checked by the server before a receipt is issued. Receipts include the source
-and file hashes, revision, byte count, filename, and an expiring download URL.
-Clients must retrieve that URL and compare the downloaded bytes with the receipt;
-MCP success does not mean a file was saved locally. Website downloads say
-“Download started” for the same reason. Existing GLB website downloads remain local.
+### Recovery
 
-Set `THEORYFOUNDRY_EXPORT_DIRECTORY` to an absolute, private, writable directory on the app
-host. Do not place it under `public/`. Without configuration, local development
-uses an OS temporary directory namespaced by the database connection; the site and
-stdio process therefore resolve the same location regardless of working directory.
+For `BROWSER_REQUIRED`, open the returned project URL and sign in. For
+`BROWSER_BUSY`, wait for the current render. Retry the same candidate after
+a timeout, cancellation or renderer outage. Each attempt has its own ID, so
+late results cannot replace a newer attempt. For compilation or geometry
+rejection, correct the source and create a new candidate. If another writer
+advanced the project, inspect the new revision before proposing against it.
+
+### Export storage
+
+The server can reuse a ready artifact. New browser exports require a visible tab.
+An accepted export stays pinned to its revision while the server checks the upload
+and issues a receipt. Website downloads, including GLB, stay local.
+
+Set `THEORYFOUNDRY_EXPORT_DIRECTORY` to an absolute private writable directory
+outside `public/`. In development the default is a temporary directory shared
+by the app and stdio process for the same database.
+
 Exports remain for one hour; bearer links last at most ten minutes. Anyone holding
 a link can download that file until expiry. Tokens are stored only as hashes.
 Next's request logger excludes export download routes; reverse proxies must also
@@ -98,20 +99,26 @@ before generation; expired downloads are denied even before physical cleanup.
 Export files are temporary and separate from immutable revision artifact manifests.
 One app instance is the v1 default; multiple replicas need a shared export volume.
 
-On upgrade, apply committed migrations and restart the app and MCP clients
-together to refresh tool schemas. See the [Coolify runbook](coolify-deployment.md)
-for storage and rollback.
+See the [Coolify runbook](coolify-deployment.md) for storage and rollback.
 
-For a reproducible browser acceptance journey, provision an isolated database and
-test account, configure the app and stdio process identically, and run
-`node packages/runtime/tests/fixtures/workflowAcceptance.fixture.mjs create` with
-`THEORYFOUNDRY_ACTOR_USER_ID` set. It verifies the closed-browser response and prints the
-trusted project URL. Open that URL in a signed-in visible browser, then run the
-same script with `finish`. It validates the original candidate, saves a PNG before
-promotion, downloads both formats, and verifies hashes/byte counts. Evidence goes
-to `THEORYFOUNDRY_ACCEPTANCE_DIRECTORY` (default `/tmp/cad-workflow-evidence`), without tokens.
+### Browser acceptance
 
-### Sidebar chat feature flags
+Use an isolated [development database and account](local-development.md).
+Build with `pnpm mcp:build`, start the site and close project tabs. Run from the
+repository root with `THEORYFOUNDRY_ACTOR_USER_ID` set in the local environment:
+
+```sh
+pnpm exec dotenv --no-expand -e apps/site/.env.local -- \
+  node packages/runtime/tests/fixtures/workflowAcceptance.fixture.mjs create
+```
+
+The fixture checks `BROWSER_REQUIRED` and prints a project URL. Sign in as the
+test account and keep that page visible. Repeat the command with `finish` in
+place of `create` to validate, preview, promote and verify both downloads.
+Keep the same `THEORYFOUNDRY_ACCEPTANCE_DIRECTORY` for both calls. It defaults
+to `/tmp/cad-workflow-evidence`.
+
+## Sidebar chat feature flags
 
 The Unleash project `default` owns two independent operational flags for TheoryFoundry CAD:
 

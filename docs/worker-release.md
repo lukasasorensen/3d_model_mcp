@@ -7,8 +7,10 @@ and MFA. Keep npm credentials out of client settings.
 
 ## Candidate and inventory
 
-Start from the reviewed, committed release checkout with pinned Node/pnpm. Obtain
-explicit authorization before merging release PRs. Keep publication manual.
+Use a clean, reviewed release checkout with the pinned toolchain. For a
+registry-backed local edition, set `THEORYFOUNDRY_LOCAL_RELEASE_MANIFEST` to the
+absolute path of the [published image manifest](local-edition.md#preparing-registry-backed-releases)
+before packing. The default build uses local image tags.
 
 ```sh
 pnpm verify
@@ -27,11 +29,8 @@ size/hash. It is an inventory, not licensing clearance or a secret scanner.
 Review the exact bundled code, manifest and notices before publication. Preserve
 the tested tarball; do not rebuild between acceptance and publishing.
 
-Packed acceptance uses a fresh external HOME, cache, registry configuration and
-store. Full mode exercises cold/warm setup, real PNG, corrupt-cache detection and
-explicit repair, native adapter diagnostics, offline MCP discovery and EOF cleanup.
-It reports wall time for setup, including dlx and PNG smoke. It does not measure
-hosted request counts, CPU or memory. `--smoke` retains the Linux CI boundary.
+See [packed acceptance](installable-worker.md#packed-acceptance) for the
+isolated registry checks.
 
 ## Distribution gate
 
@@ -96,7 +95,7 @@ against the local candidate, then runs fresh dlx acceptance against npm.
 Verify the owner's authenticated install and repeat the Codex journey with the
 command installed by setup.
 
-After prerelease acceptance, build without WORKER_RELEASE_VERSION for `0.8.1`,
+After prerelease acceptance, build without `WORKER_RELEASE_VERSION` for `0.8.1`,
 inspect and test that exact tarball, publish with `--tag latest`, and repeat public
 download/registry/client verification. Keep versions immutable. On a faulty release,
 deprecate it and publish a new version; removing a dlx cache does not revoke OAuth.

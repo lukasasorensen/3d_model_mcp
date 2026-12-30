@@ -6,7 +6,8 @@ See [architecture conventions](architecture-conventions.md) for the dependency r
 
 - `pnpm check:architecture` checks the resolved application graph and requires an empty
   per-violation baseline. It runs inside `pnpm verify`, before package builds.
-- `pnpm test:architecture` runs architecture and baseline fixtures. Use `pnpm test:boundaries` for package boundary regressions and `pnpm test:tooling` for root-owned tests.
+- `pnpm test:architecture` runs architecture and baseline fixtures.
+  `pnpm test:boundaries` runs package boundary regressions.
 - `pnpm check:boundaries` retains the original package dependency allowlist, browser
   restrictions, gateway/MCP bypass checks and built-client canaries. It still runs
   before and after the build.

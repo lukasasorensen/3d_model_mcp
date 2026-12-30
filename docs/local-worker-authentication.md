@@ -15,8 +15,8 @@ This transaction provisions `theoryfoundry-local-worker` as a public native clie
 no client secret, authorization-code and rotating refresh grants, required S256
 PKCE, explicit consent, and the exact callback
 `http://127.0.0.1:43827/oauth/callback`. Repeating it restores the restricted
-callback/scopes/resource mapping without re-enabling a disabled client. On Coolify, use the [operator shell](coolify-deployment.md#first-deployment-and-operator-commands)
-and run:
+callback, scopes and resource without re-enabling a disabled client.
+On Coolify, use the [operator shell](coolify-deployment.md#first-deployment-and-operator-commands):
 
 ```sh
 cad_compose run --rm --no-deps --pull never migrate \
@@ -34,16 +34,16 @@ Normalizing the encoded loopback host to `localhost` breaks exact callback match
 
 ## Development use
 
-Use Node 24.21.0 and build the workspace first:
+Use Node 24. Build the workspace before logging in. Run logout when removing access:
 
 ```sh
 pnpm build:packages
 pnpm worker:auth login https://your-server.example
-pnpm worker:auth logout https://your-server.example <account-id>
+pnpm worker:auth logout https://your-server.example '<account-id>'
 ```
 
-Login opens the system browser and prints only the authenticated account ID to
-stderr. Use that ID for logout and the programmatic `accessToken(account)` method.
+Login opens the system browser and prints the account ID to stderr. Substitute
+that ID for `<account-id>` when logging out or calling `accessToken(account)`.
 HTTP is accepted only for loopback origins with explicit `--allow-loopback-http`.
 Origins must be canonical: no credentials, path, trailing slash, query or fragment.
 No token may be passed as a command-line argument. These repository commands are

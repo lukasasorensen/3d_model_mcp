@@ -52,7 +52,7 @@ It does not deploy the site, publish the local worker or submit a directory list
    creates the prerelease and byte-compares anonymous downloads with both ZIPs.
 5. Install the public tag in disposable Codex and Claude Code profiles and
    confirm skill discovery. Record the application commit, workflow run, public
-   tag, asset hashes and client results in THE-44 and the project changelog.
+   tag, asset hashes and client results in the release issue and the project changelog.
    Follow [directory submission](plugin-release.md#public-directory-submission)
    and [live acceptance](plugin-acceptance.md#live-client-acceptance) separately.
 

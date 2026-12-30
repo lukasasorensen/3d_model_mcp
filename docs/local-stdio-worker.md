@@ -3,12 +3,13 @@
 The private `@theoryfoundry/local-worker` package connects the shared
 CAD tools to hosted project persistence and a managed local Chromium renderer.
 It uses the dedicated worker OAuth client and OS credential store from
-[worker authentication](local-worker-authentication.md). No database credentials
-or project browser tab are required by this worker.
+[worker authentication](local-worker-authentication.md). Rendering works with the project tab closed.
 
 ## Repository development commands
 
-Use Node 24.21.0 and pnpm 11.17.0. From the repository root:
+For an installed package, follow the [worker README](../packages/local-worker/README.md).
+Run these commands from the repository root. Substitute the account ID printed
+by login before starting the server:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -16,11 +17,10 @@ pnpm build:packages
 pnpm build:worker-assets
 pnpm exec playwright install chromium
 pnpm worker:auth login https://your-server.example
-pnpm worker:serve --server https://your-server.example --account <account-id>
+pnpm --silent worker:serve --server https://your-server.example --account '<account-id>'
 ```
 
-Login prints the account ID to stderr. Configure an MCP client to launch the
-absolute Node 24 executable with these arguments (replace all placeholders):
+Configure the MCP client with the absolute Node 24 executable and these arguments:
 
 ```json
 [
@@ -44,14 +44,12 @@ startup and asset integrity are checked when rendering begins.
 Loopback HTTP development requires `--allow-loopback-http` on both login and
 serve. The hosted deployment must already provide the worker APIs, enabled remote
 MCP and local worker flags, migrations and provisioned worker OAuth client. See
-[validation](local-worker-validation.md), [preview source](local-worker-preview-source.md)
-and [exports](local-worker-exports.md).
+[worker API](local-worker-api.md) for the protocol.
 
 ## Tool behavior and trust boundary
 
-The tool names and input/output schemas come from one catalog in contracts.
-Hosted tools retain their browser-specific guidance. Local tools describe the
-local renderer and never request a visible project tab.
+The [tool catalog](../packages/contracts/src/features/tool-catalog/utils/cadToolCatalog.util.ts)
+provides the shared schemas and renderer-specific instructions.
 
 Ordinary project tools use authenticated hosted MCP, including project creation,
 source proposals, promotion, revision listing and restoration. Each invocation
@@ -81,7 +79,7 @@ Host/Origin checks and CSP. The OpenSCAD glue, WASM and BOSL2 bytes must match t
 existing pinned hashes. OAuth tokens and lease capabilities stay in Node; the
 browser receives source and rendering parameters only. Browser profiles are
 managed temporarily by Playwright. Source, meshes and artifacts are not persisted
-by the worker. The shared mesh cache is bounded to eight entries and 20 MiB.
+by the worker. The renderer uses the [shared mesh cache](../packages/browser-renderer/README.md).
 
 ## Cancellation and lifetime
 

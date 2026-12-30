@@ -24,67 +24,43 @@ versioned ZIPs, local catalogs and `release-readiness.json`. Only the manifest,
 MCP settings, README, SVG logo and five skill files enter each ZIP. Application source,
 credentials, scripts, hooks, local renderer assets and dependency trees are excluded.
 
-Both packages use their clients' documented compatibility manifests:
-`.codex-plugin/plugin.json` or `.claude-plugin/plugin.json`, plus `.mcp.json`.
+Each package includes its client-specific plugin manifest and `.mcp.json`.
 Codex pins its OAuth client and tool timeout. Claude Code discovers its OAuth
-client from the server and pins the requested scopes.
-The current portable MCP 1.0 schema has `additionalProperties: false` without OAuth
-extensions, while OpenAI documents vendor auth extensions separately; do not claim
-strict portable-schema conformance for these authenticated compatibility packages.
-Validate the client-native artifacts rather than silently dropping OAuth settings.
-
-The setup skill handles connection, project selection, and authorization or rendering
-troubleshooting. The modeling skills cover creation, corrections, read-only planning,
-and building from a drawing. See the
-[plugin README](../plugins/theoryfoundry/README.md) for candidate installation,
-client invocation, and local-edition compatibility.
+client from the server. Validate the native configuration with the
+[plugin README](../plugins/theoryfoundry/README.md) and [acceptance checklist](plugin-acceptance.md).
 
 ## Operator OAuth provisioning
 
-Apply committed migrations before starting the application or provisioning OAuth clients. See the
-[account-key upgrade and duplicate check](dependencies-and-licenses.md#better-auth-database-upgrade).
-Use the same public-origin environment and database as the deployed application.
-The commands add exact callbacks and preserve an existing disabled client. `--replace`
-replaces that profile's callback list; omit it when adding another approved callback.
+Apply committed migrations and use the deployment database and public origin.
+For Coolify, use the [operator shell](coolify-deployment.md#first-deployment-and-operator-commands)
+to invoke the runtime script. The commands below add callbacks. Use `--replace`
+only to replace a profile's entire callback list.
 
 ```sh
 pnpm oauth:provision -- --profile openai-plugin http://127.0.0.1/callback
 pnpm oauth:provision -- --profile claude-code http://localhost/callback
 ```
 
-Profiles use separate public client IDs: `theoryfoundry-openai-plugin` and
-`theoryfoundry-claude-code`. They require PKCE, user consent, `cad:tools offline_access`,
-and the exact application MCP resource. Client secrets are unused. Legacy Codex and
-worker provisioning remain available and retain their identities and callback policy.
+The profiles register `theoryfoundry-openai-plugin` and `theoryfoundry-claude-code`.
+Both require PKCE, consent, `cad:tools offline_access` and the exact MCP resource.
+Provisioning preserves disabled clients. Native loopback callbacks allow port
+variance. The [worker callback](local-worker-authentication.md) uses a fixed port.
 
-Register the exact HTTPS callback shown in the production OpenAI portal through
-the `openai-plugin` profile. The browser supports OpenAI's stable
-`https://chatgpt.com/connector_platform_oauth_redirect` callback when the
-MCP resource and authorization metadata share the same issuer and OAuth
-responses identify that issuer. Compare the URL in the portal before provisioning.
-Native HTTP callbacks retain loopback port variance supported by the provider.
-The local worker keeps its fixed port.
-Provisioning is transactional, repairs public-client security settings, preserves
-disablement, and removes unrelated resource mappings. Do not enable public DCR.
+For OpenAI, register the exact HTTPS callback shown in the portal with the
+`openai-plugin` profile. Compare it with
+`https://chatgpt.com/connector_platform_oauth_redirect` before provisioning.
+The resource and authorization metadata must share an issuer. Keep public
+dynamic registration disabled.
 
 ### Claude directory OAuth
 
-For the hosted connector listing, choose Claude's published OAuth identity (CIMD) in
-the developer portal. TheoryFoundry recognizes the exact Anthropic-hosted document
-for Claude's hosted apps and the separate document for Claude Code. The first
-authorization verifies the selected document and its pinned callbacks before
-registering the public client and linking it to the CAD MCP resource. Subsequent
-requests reuse the stored registration while it matches the configured callbacks.
-After an approved callback change, the next authorization verifies the new
-published document before replacing the stored callbacks. The same client row
-and any operator disablement are preserved. Removing a client from discovery
-also stops use of its stored registration.
-
-Claude's hosted applications return to the exact HTTPS callback. Claude Code can
-vary the port on its two approved loopback redirects. Both require PKCE and
-user consent. Deploy the compatible server before publishing the Claude bundle.
-The existing manually configured Claude Code client remains supported, and
-public dynamic registration stays disabled.
+Choose Claude's published OAuth identity (CIMD) in the developer portal.
+The server verifies the [pinned client documents and callbacks](../packages/runtime/src/features/authentication/utils/claudeDirectoryClient.util.ts)
+before creating a registration. The hosted app uses HTTPS. Claude Code uses
+one of two approved loopback redirects. Subsequent requests reuse a matching
+registration. An approved callback change requires fresh verification and
+preserves operator disablement. Removing a client from discovery blocks its
+stored registration. The manual Claude Code profile remains separate.
 
 ## Public directory submission
 
@@ -99,31 +75,22 @@ metadata. Enter private reviewer credentials in the portal. Then run:
 pnpm pack:plugins --release
 ```
 
-This checks publication metadata, not approval or live acceptance. The readiness report
-also lists publisher/domain verification, reviewer accounts, directory approval and
-real-client acceptance. Never treat a successful build as completion of those items.
-
-Prepare a dedicated review account with sample owned projects using the existing
-operator account-provisioning process. Keep reviewer passwords outside Git, packages
-and Linear. Prepare the five positive and three negative scenarios in
-[plugin acceptance](plugin-acceptance.md), record them, and enter private review
-credentials through the directory's own review form.
+Use the [review scenarios](plugin-acceptance.md#live-client-acceptance) with
+a dedicated account and sample projects. Enter credentials only through the
+directory's review form.
 
 Upload the Codex ZIP through OpenAI's **With MCP** submission route, configure its
 provided public client with token authentication method `none`, verify the domain,
 and resolve the portal's checks before submitting. A valid setup skill is included
 because the current public validation rules require one for this remote-plugin ZIP.
 
-Publish only the generated plugin folders/catalogs into a dedicated public distribution
-repository; keep the application repository's code outside that publication boundary.
-For Anthropic, submit from its directory developer portal, and verify that the installed
-listing syncs into Claude Code. Anthropic's official `claude-plugins-official`
-marketplace is a separate route; directory submission does not automatically list there.
-Record assigned plugin identities and listing URLs before advertising them.
+For Anthropic, submit through its directory developer portal and verify that
+the listing syncs to Claude Code. The official marketplace is a separate route.
+Record assigned identities and listing URLs before advertising them.
 
 ## Onboarding activation and release ordering
 
-Deploy compatible authentication/provisioning before publishing listings. After each
+Deploy compatible OAuth support before publishing listings. After each
 listing is published and verified, set the following server-side environment variables:
 
 ```text
@@ -135,7 +102,7 @@ THEORYFOUNDRY_CODEX_NPM_AVAILABLE=0
 
 Listing URLs must use HTTPS. The UI only offers a catalog link when the configured
 plugin origin exactly matches the current deployment. Otherwise manual setup remains
-available with the correct origin. It does not advertise an unpublished npm version.
+available with the correct origin.
 After publishing and verifying `@tfoundry/connect-codex@0.2.0`, set the npm availability
 flag to 1 to expose that optional Codex path under Advanced setup.
 

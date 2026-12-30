@@ -9,20 +9,21 @@ pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 ```
 
-| Command                                     | Purpose                                                                |
-| ------------------------------------------- | ---------------------------------------------------------------------- |
-| `pnpm dev`                                  | Prepare browser assets and start the site                              |
-| `pnpm test:list`                            | List all discovered tests grouped by owning project                    |
-| `pnpm test:tooling`                         | Run root-owned tests, including tooling                                |
-| `pnpm test`                                 | Build packages, then run every discovered test in its owner's cwd      |
-| `pnpm --filter @theoryfoundry/runtime test` | Run only runtime-owned tests after building dependencies               |
-| `pnpm format:check`                         | Check Prettier formatting with zero legacy exceptions                  |
-| `pnpm check:architecture`                   | Check workspace/layer/browser dependencies with zero legacy exceptions |
-| `pnpm test:architecture`                    | Run graph, barrel, alias and baseline regressions                      |
-| `pnpm check:conventions`                    | Check naming, test placement and physical line caps                    |
-| `pnpm lint` / `pnpm typecheck`              | Typed flat ESLint and source/test TypeScript checks                    |
-| `pnpm build`                                | Build libraries and the Next.js app                                    |
-| `pnpm verify`                               | Run all checks, Node/browser tests and builds without rewriting source |
+| Command                                          | Purpose                                                                |
+| ------------------------------------------------ | ---------------------------------------------------------------------- |
+| `pnpm dev`                                       | Prepare browser assets and start the site                              |
+| `pnpm test:list`                                 | List all discovered tests grouped by owning project                    |
+| `pnpm test:tooling`                              | Run root-owned tests, including tooling                                |
+| `pnpm test`                                      | Build packages, then run every discovered test in its owner's cwd      |
+| `pnpm --filter @theoryfoundry/runtime test`      | Run only runtime-owned tests after building dependencies               |
+| `pnpm format:check`                              | Check Prettier formatting with zero legacy exceptions                  |
+| `pnpm check:architecture`                        | Check workspace/layer/browser dependencies with zero legacy exceptions |
+| `pnpm check:boundaries` / `pnpm test:boundaries` | Check package dependencies and run boundary regressions                |
+| `pnpm test:architecture`                         | Run graph, barrel, alias and baseline regressions                      |
+| `pnpm check:conventions`                         | Check naming, test placement and physical line caps                    |
+| `pnpm lint` / `pnpm typecheck`                   | Typed flat ESLint and source/test TypeScript checks                    |
+| `pnpm build`                                     | Build libraries and the Next.js app                                    |
+| `pnpm verify`                                    | Run all checks, Node/browser tests and builds without rewriting source |
 
 MCP server names (`mcpServerName`) and versions live in the owning package manifests.
 After changing either manifest, run `pnpm generate:release-metadata` and commit the
@@ -51,23 +52,24 @@ The ordinary suite uses local fixtures and PGlite without production credentials
 
 - The 20-run p95 budget test in `canonicalPerformance.integration.test.mjs` is disabled with `test.skip`.
 - Standalone stdio requires `THEORYFOUNDRY_TEST_DATABASE_URL` and `THEORYFOUNDRY_TEST_ACTOR_USER_ID`.
-- [Export concurrency](local-worker-exports.md#verification) requires a disposable PostgreSQL database via `THEORYFOUNDRY_TEST_EXPORT_DATABASE_URL`.
+- [Export concurrency](local-worker-api.md#export-concurrency-test) requires a disposable PostgreSQL database via `THEORYFOUNDRY_TEST_EXPORT_DATABASE_URL`.
 - Compose configuration tests require Docker Compose.
 
 Report skipped checks separately. PGlite exercises database behavior in-process.
 
 Installed-client checks skip when the corresponding Codex or Claude CLI is absent.
-Run the [live client checklist](plugin-acceptance.md) separately. For actual
-OpenSCAD geometry checks, install Chromium and run the relevant harness:
+Run the [live client checklist](plugin-acceptance.md) separately. For OpenSCAD
+geometry checks, install Chromium and run the relevant harness:
 
-| Command                          | Coverage                                                       |
-| -------------------------------- | -------------------------------------------------------------- |
-| `pnpm proof:headless-renderer`   | [Headless rendering](headless-renderer-proof.md)               |
-| `pnpm acceptance:parameters`     | [Parameter changes](project-parameters.md)                     |
-| `pnpm acceptance:model-files`    | [Composition, visibility and restore](model-files.md)          |
-| `pnpm acceptance:object-editing` | [Transforms and copies](modeling-interactions.md)              |
-| `pnpm acceptance:local-worker`   | [Worker rendering with hosted fixtures](local-stdio-worker.md) |
-| `pnpm acceptance:worker-package` | [Packed worker in an isolated registry](installable-worker.md) |
+| Command                                                               | Coverage                                                                             |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `pnpm proof:headless-renderer`                                        | [Headless rendering](headless-renderer-proof.md)                                     |
+| `pnpm acceptance:parameters`                                          | [Parameter changes](project-parameters.md)                                           |
+| `pnpm acceptance:model-files`                                         | [Composition, visibility and restore](model-files.md)                                |
+| `pnpm acceptance:object-editing`                                      | [Transforms and copies](modeling-interactions.md)                                    |
+| `pnpm acceptance:local-worker`                                        | [Worker rendering with hosted fixtures](local-stdio-worker.md)                       |
+| `pnpm acceptance:local-edition --cli /absolute/installed/dist/cli.js` | [Installed CLI and Docker lifecycle](local-edition.md#verification-and-distribution) |
+| `pnpm acceptance:worker-package`                                      | [Packed worker in an isolated registry](installable-worker.md)                       |
 
 ## CI and delivery
 

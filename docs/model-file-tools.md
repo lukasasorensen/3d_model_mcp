@@ -7,7 +7,7 @@ by `fileId`; `read_model_object` reads one object by `objectId` and its referenc
 file body. Both support an optional historical revision. Labels are data, never paths.
 
 `edit_model_files` accepts `projectId`, the exact non-null `parentRevision`,
-`requestId`, `toolCallId` and a batch of operations:
+`requestId`, `toolCallId` and 1–200 operations:
 
 | Operation               | Fields                                         |
 | ----------------------- | ---------------------------------------------- |
@@ -17,7 +17,7 @@ file body. Both support an optional historical revision. Labels are data, never 
 | `remove_file`           | `id`                                           |
 | `set_file_visibility`   | `id`, `visible`                                |
 | `reorder_files`         | `ids` (all file IDs exactly once)              |
-| `create_object`         | `object: {id, name, fileId}`                   |
+| `create_object`         | `object: {id, name, fileId, transform?}`       |
 | `update_object`         | `id`, `fileId`                                 |
 | `rename_object`         | `id`, `name`                                   |
 | `remove_object`         | `id`                                           |
@@ -32,44 +32,36 @@ object appends to the explicit composition; removing an object removes that oper
 Removing a difference base is rejected: use a complete proposal with an explicit
 new composition to intentionally replace it. All models retain at least one file/object.
 
-Objects may include an optional transform. Position is a millimeter triple,
-rotation is an XYZ degree triple about the local origin, and scale is a positive
-factor triple. Missing transforms mean identity. Source remains independently
-addressable: transforming an object does not modify the shared file. See
-[direct object editing](modeling-interactions.md) for composition order and limits.
-
-The reply contains compact candidate metadata and resulting `state`. It does not
-change accepted state. Validate/render, inspect the preview, then promote that
-candidate with its expected parent. Parameter definitions and values inherit from
-the named parent. Replay the same parent, operations and request/tool IDs to retry;
-retries after promotion return the original candidate rather than duplicate entities.
-Stale promotion, invalid references, policy failures or cancelled/failed renders
-leave the accepted revision unchanged. Authorization is enforced by repository reads
-and proposals at each project persistence boundary.
+A transform affects only the named object. See [transform order and limits](modeling-interactions.md#transform-contract).
+The reply includes candidate metadata and the resulting `state`. Follow the
+[validation and promotion sequence](cad-operations.md#recoverable-validation-and-downloadable-mcp-exports).
+For retries, reuse the exact parent, operations and request/tool IDs.
 
 ## Initialization and compatibility
 
-Empty and legacy projects list `state: null`. Initialize explicitly with a complete
+Projects without a file snapshot list `state: null`. Initialize explicitly with a complete
 `propose_model_source` `modelFiles` snapshot, then validate and promote. To adopt a
 legacy model, read its source first and deliberately preserve the existing editable
 body and parameters in the chosen files. No implicit split or destructive migration
 occurs. Use `edit_model_files` only after a multi-file parent exists.
 
 Version 1 remains readable with its frozen source assembly. File operations create
-version 2 snapshots with the same files, objects and composition, plus:
+version 2 snapshots with presentation metadata. For the [base and hole example](model-files.md#proposal-and-composition),
+this hides the cutout:
 
 ```json
 {
   "presentation": {
-    "fileOrder": ["base-file", "cut-file"],
-    "objectOrder": ["base", "cut"],
+    "fileOrder": ["base-file", "hole-file"],
+    "objectOrder": ["base", "hole"],
     "hiddenFileIds": [],
-    "hiddenObjectIds": ["cut"]
+    "hiddenObjectIds": ["hole"]
   }
 }
 ```
 
-See [Layers](object-layers.md) for workspace controls. Display order is a complete permutation, independent of canonical ID-sorted storage
+See [Layers](object-layers.md) for workspace controls. Display order is a complete
+permutation, independent of canonical ID-sorted storage
 and boolean operand order. Renaming or reordering alone never changes source bytes.
 Hidden-ID arrays are canonicalized for retry identity. File hiding affects every
 object referring to that file; showing a file preserves individual hidden objects.

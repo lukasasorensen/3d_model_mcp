@@ -8,7 +8,8 @@ previews and exports use that exact stored source and its existing source hash.
 
 ## Proposal contract
 
-Supply exactly one of `modelBody`, legacy `source` or [modelFiles](model-files.md). This example uses a generated body.
+Supply exactly one of `modelBody`, legacy `source` or [modelFiles](model-files.md).
+This example uses a generated body.
 
 ```json
 {
@@ -39,13 +40,9 @@ width = 30;
 cube([width, 10, 5]);
 ```
 
-A value-only proposal changes JSON and regenerates the whole header. It preserves
-the body byte-for-byte. Defaults remain separate from accepted values. Definitions
-are canonicalized by stable ID; enum option order is significant. Labels and other
-metadata are not interpolated into source. Binding identifiers and scalar values
-are validated before an OpenSCAD-specific encoder writes declarations. Strings
-escape quotes, backslashes, newline, carriage return and tab; unsupported control
-characters and unpaired surrogates are rejected. Raw expressions/code are not values.
+A value change regenerates the header and preserves the body byte-for-byte.
+Defaults remain separate from accepted values. Enum option order is significant.
+The server validates bindings and scalar values before generating declarations.
 
 Supported types are finite numbers, safe integers, booleans, strings and homogeneous
 string/number enums. Both current/default values satisfy bounds, step, membership
@@ -92,58 +89,34 @@ Body conflicts include a diagnostic code, binding when applicable, and one-based
 body line/column (UTF-16 code units; LF advances lines). Lexical errors identify
 unterminated strings/comments. OpenSCAD compile/assertion diagnostics refer to the
 exact assembled source: with N definitions, body line 1 is assembled line N + 3.
-The generation policy does not claim that a successfully rendered parameter
-influences geometry, nor that library internals have been analyzed.
-
-The pinned renderer validates the exact assembled source before promotion. Failed,
-rejected or cancelled renders and stale parents retain the previous accepted source,
-body and values together. Historical restore copies stored source rather than
-applying newer proposal restrictions to old revisions.
+Rendering checks the assembled source. To verify a parameter affects geometry,
+compare previews or measurements before and after changing its value.
 
 ## Inheritance, retry and restore
 
 Omitting `parameters` inherits the explicitly named parent's snapshot, including
 when replaying a proposal after current has advanced. Supplying `[]` removes all
-generated declarations; assembled source then equals the exact body. Parameterized
-proposals require `modelBody`; legacy `source` is accepted only with an empty
-resolved snapshot. Multi-file proposals use the same parameter snapshot for all file bodies.
+generated declarations. Use `modelBody` for a single generated body or
+`modelFiles` for a shared
+parameter snapshot across files. Legacy `source` requires an empty snapshot.
 
-Retry identity includes named parent, exact assembled source, separate body/mode,
-canonical parameter snapshot and request/tool IDs. Equal rendered source with
-different metadata or legacy/generated modes cannot reuse the wrong candidate.
-Identical retries return the original candidate and current state. Both adapters
-resolve the immutable identity and look up an exact persisted match before applying
-the current proposal policy. This preserves retries across policy upgrades, even
-after current advances. Changed body, metadata, mode, parent or request/tool IDs
-cannot reuse a historical candidate to bypass new-proposal validation. Ownership
-checks and project locking/transactions still precede lookup.
-
-Promotion advances source, body, parameters and artifact references together using
-PostgreSQL transactions/locks or a durable filesystem revision and atomic `CURRENT`
-pointer. Restore copies the historical body, source and snapshot into a new child
-revision. It does not regenerate historical source using a newer generation policy.
-PostgreSQL operations remain owner-scoped; filesystem storage is a trusted local
-workspace boundary. No new mutable project-level parameter authority is introduced.
+The parent, document mode, canonical parameters, source, editable body or
+file snapshot, and request/tool IDs determine retry identity. Identical retries
+return the original candidate and its current state even after the project
+advances. Both adapters look up exact matches before applying new proposal rules.
+Changed metadata can produce a different candidate with the same source hash.
+See [promotion and restore](architecture.md#revision-lifecycle).
 
 ## Reads and compatibility
 
-MCP `read_model_source` returns `modelBody` or `modelFiles` with parameters for
-generated documents, or `source` for legacy documents.
+`read_model_source` returns the editable document in `model`. Generated
+documents include `modelBody` or `modelFiles` and parameters. Legacy records
+use `source`. The `sourceHash` identifies the full render input, including
+generated declarations. Mutation replies and revision lists omit body text.
 
-`sourceHash` always identifies the complete stored
-render source, not the body alone. Internal repository reads retain complete source
-for preview/export, alongside the body for editable generated documents.
-
-MCP mutation replies and revision lists omit body text. Use the
-[parameter tools](ai-parameter-tools.md) to edit definitions or values, or the
-[editor](working-model.md) to change values.
-
-Existing source-only records have no body and an empty snapshot; their wire shape
-and source stay unchanged. Existing prerelease records from the earlier editable
-header design remain historical source/snapshot records without automatic splitting
-or header parsing; adoption into generated documents is explicit. New generated
-records verify that reassembly agrees exactly with persisted source. Older strict
-clients must upgrade before using generated/parameterized documents.
+Adopting a legacy or earlier header-based document requires an explicit proposal.
+Use [parameter tools](ai-parameter-tools.md) to edit definitions or values, or
+the [editor](working-model.md) to change values.
 
 ## Generation version 1
 
