@@ -1,12 +1,26 @@
 import { artifactManifestSchema } from "@theoryfoundry/contracts";
-import type { CadToolName } from "@theoryfoundry/mcp";
+
 import type { EventDraft } from "../chat.types.js";
 export function projectStructuredEvents(
-  toolName: CadToolName,
+  promotes: boolean,
   toolCallId: string,
   result: Record<string, unknown>,
   emit: (draft: EventDraft) => void,
 ): void {
+  function emitArtifact(raw: unknown): void {
+    const artifact = artifactManifestSchema.safeParse(raw);
+    if (artifact.success)
+      emit({
+        type: "artifact",
+        toolCallId,
+        artifactId: artifact.data.artifactId,
+        revisionId: artifact.data.sourceRevision,
+        format: artifact.data.format,
+        mimeType: artifact.data.mimeType,
+        hash: artifact.data.hash,
+        byteSize: artifact.data.byteSize,
+      });
+  }
   const candidate = result.candidate as
     { candidateId?: string; state?: string } | undefined;
   if (candidate?.candidateId) {
@@ -32,26 +46,12 @@ export function projectStructuredEvents(
   if (revision?.revisionId) {
     emit({
       type: "revision",
-      status:
-        toolName === "promote_candidate" ? "candidate_promoted" : "current",
+      status: promotes ? "candidate_promoted" : "current",
       toolCallId,
       revisionId: revision.revisionId,
       candidateId: revision.candidateId,
     });
-    for (const raw of revision.artifacts ?? []) {
-      const parsed = artifactManifestSchema.safeParse(raw);
-      if (parsed.success)
-        emit({
-          type: "artifact",
-          toolCallId,
-          artifactId: parsed.data.artifactId,
-          revisionId: parsed.data.sourceRevision,
-          format: parsed.data.format,
-          mimeType: parsed.data.mimeType,
-          hash: parsed.data.hash,
-          byteSize: parsed.data.byteSize,
-        });
-    }
+    for (const artifact of revision.artifacts ?? []) emitArtifact(artifact);
   }
   const state = result.state as
     { currentRevision?: string | null; artifacts?: unknown[] } | undefined;
@@ -62,31 +62,7 @@ export function projectStructuredEvents(
       toolCallId,
       revisionId: state.currentRevision,
     });
-    for (const raw of state.artifacts ?? []) {
-      const parsed = artifactManifestSchema.safeParse(raw);
-      if (parsed.success)
-        emit({
-          type: "artifact",
-          toolCallId,
-          artifactId: parsed.data.artifactId,
-          revisionId: parsed.data.sourceRevision,
-          format: parsed.data.format,
-          mimeType: parsed.data.mimeType,
-          hash: parsed.data.hash,
-          byteSize: parsed.data.byteSize,
-        });
-    }
+    for (const artifact of state.artifacts ?? []) emitArtifact(artifact);
   }
-  const artifact = artifactManifestSchema.safeParse(result.artifact);
-  if (artifact.success)
-    emit({
-      type: "artifact",
-      toolCallId,
-      artifactId: artifact.data.artifactId,
-      revisionId: artifact.data.sourceRevision,
-      format: artifact.data.format,
-      mimeType: artifact.data.mimeType,
-      hash: artifact.data.hash,
-      byteSize: artifact.data.byteSize,
-    });
+  emitArtifact(result.artifact);
 }

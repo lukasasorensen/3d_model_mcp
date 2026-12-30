@@ -1,4 +1,4 @@
-import { CAD_LIMITS } from "@theoryfoundry/contracts";
+import { ARTIFACT_FORMATS, CAD_LIMITS } from "@theoryfoundry/contracts";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { Group, Mesh, MeshStandardMaterial } from "three";
@@ -6,8 +6,8 @@ import { Group, Mesh, MeshStandardMaterial } from "three";
 import type { DownloadFormat } from "../rendering.types.js";
 
 import { DOWNLOAD_MIME_TYPES } from "../download.constants.js";
-function checkedArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  if (bytes.byteLength === 0 || bytes.byteLength > CAD_LIMITS.exportBytes)
+function checkedArrayBuffer(bytes: Uint8Array, limit: number): ArrayBuffer {
+  if (bytes.byteLength === 0 || bytes.byteLength > limit)
     throw new Error("Generated download exceeds the browser artifact limit.");
   return bytes.buffer.slice(
     bytes.byteOffset,
@@ -16,7 +16,9 @@ function checkedArrayBuffer(bytes: Uint8Array): ArrayBuffer {
 }
 
 async function convertStlToGlb(stl: Uint8Array): Promise<Uint8Array> {
-  const geometry = new STLLoader().parse(checkedArrayBuffer(stl));
+  const geometry = new STLLoader().parse(
+    checkedArrayBuffer(stl, ARTIFACT_FORMATS.stl.byteLimit),
+  );
   geometry.computeVertexNormals();
   const material = new MeshStandardMaterial({
     color: "#dde5dd",
@@ -54,6 +56,11 @@ export async function encodeDownload(
     format === "stl" || format === "3mf"
       ? sourceBytes
       : await convertStlToGlb(sourceBytes);
-  checkedArrayBuffer(bytes);
+  checkedArrayBuffer(
+    bytes,
+    format === "glb"
+      ? CAD_LIMITS.exportBytes
+      : ARTIFACT_FORMATS[format].byteLimit,
+  );
   return { bytes, mimeType: DOWNLOAD_MIME_TYPES[format], extension: format };
 }

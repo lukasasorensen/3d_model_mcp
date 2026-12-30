@@ -1,3 +1,4 @@
+import { toolSpecs } from "../chatTools.metadata.js";
 import { parameterToolErrorSchema } from "@theoryfoundry/contracts";
 import type { CadMcpToolResult } from "../cadClient.port.js";
 import {
@@ -21,9 +22,7 @@ export function toolErrorFeedback(
     message: "The CAD tool rejected the request safely.",
   };
   if (
-    toolName !== "edit_model_files" &&
-    toolName !== "edit_parameters" &&
-    toolName !== "propose_model_source"
+    !toolSpecs.find((spec) => spec.name === toolName)?.policy.detailedFeedback
   )
     return fallback;
   const parsed = parameterToolErrorSchema.safeParse(error);

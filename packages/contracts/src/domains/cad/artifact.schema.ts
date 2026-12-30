@@ -1,3 +1,4 @@
+import { ARTIFACT_FORMATS, type ArtifactFormat } from "./cad.constants.js";
 import * as z from "zod/v4";
 import { artifactIdSchema, revisionIdSchema } from "./identity.schema.js";
 import { rendererProvenanceSchema } from "./rendererProvenance.schema.js";
@@ -17,13 +18,18 @@ export const boundingBoxSchema = z
   })
   .strict();
 
-export const artifactFormatSchema = z.enum(["stl", "3mf"]);
+export const artifactFormatSchema = z.enum(
+  Object.keys(ARTIFACT_FORMATS) as ArtifactFormat[],
+);
+export const artifactMimeTypeSchema = z.enum(
+  Object.values(ARTIFACT_FORMATS).map((rule) => rule.mimeType),
+);
 
 export const artifactManifestSchema = z
   .object({
     artifactId: artifactIdSchema,
     format: artifactFormatSchema,
-    mimeType: z.enum(["model/stl", "model/3mf"]),
+    mimeType: artifactMimeTypeSchema,
     hash: z.string().regex(/^[a-f0-9]{64}$/),
     byteSize: z.number().int().nonnegative(),
     triangleCount: z.number().int().nonnegative(),

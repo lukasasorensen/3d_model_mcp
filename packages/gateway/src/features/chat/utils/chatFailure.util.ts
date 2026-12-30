@@ -1,3 +1,6 @@
+import { ToolCallLimitExceededError } from "langchain";
+import { CHAT_LIMITS } from "@theoryfoundry/contracts";
+import { providerFailureCode } from "./providerFailure.util.js";
 import { safeAiError, type ChatEvent } from "@theoryfoundry/contracts";
 type Code = Extract<ChatEvent, { type: "error" }>["code"];
 export function publicChatFailureMessage(code: Code, error: unknown): string {
@@ -11,4 +14,36 @@ export function publicChatFailureMessage(code: Code, error: unknown): string {
     PROVIDER_FAILURE: "The chat provider failed safely.",
   };
   return messages[code] ?? safeAiError(error).message;
+}
+
+function isToolLimit(error: unknown): boolean {
+  return (
+    error instanceof ToolCallLimitExceededError ||
+    (error instanceof Error &&
+      (error.name === "ToolCallLimitExceededError" ||
+        /tool call limit/i.test(error.message)))
+  );
+}
+export function chatFailureCode(
+  error: unknown,
+  turn: {
+    cancelled: boolean;
+    terminalFailure: Code | undefined;
+    timedOut: boolean;
+    toolRounds: number;
+    provider: string;
+  },
+): Code {
+  if (turn.cancelled) return "CANCELLED";
+  if (turn.terminalFailure) return turn.terminalFailure;
+  if (turn.timedOut) return "REQUEST_TIMEOUT";
+  if (turn.toolRounds > CHAT_LIMITS.maxToolRounds || isToolLimit(error))
+    return "TOOL_LIMIT_EXCEEDED";
+  if (
+    error instanceof Error &&
+    (error.message === "REPAIR_LIMIT_EXCEEDED" ||
+      error.message === "MCP_FAILURE")
+  )
+    return error.message;
+  return providerFailureCode(error, turn.provider);
 }

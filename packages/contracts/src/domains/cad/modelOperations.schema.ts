@@ -9,7 +9,10 @@ import {
 } from "./identity.schema.js";
 import { CAD_LIMITS } from "./cad.constants.js";
 import { exportMetadataSchema, exportReceiptSchema } from "./export.schema.js";
-import { artifactManifestSchema } from "./artifact.schema.js";
+import {
+  artifactFormatSchema,
+  artifactManifestSchema,
+} from "./artifact.schema.js";
 import { diagnosticSchema } from "./diagnostic.schema.js";
 import { candidateRecordSchema } from "./candidate.schema.js";
 import { revisionManifestSchema } from "./revision.schema.js";
@@ -68,7 +71,7 @@ export const exportModelInputSchema = z
   .object({
     projectId: projectIdSchema,
     revision: revisionIdSchema,
-    format: z.enum(["stl", "3mf"]),
+    format: artifactFormatSchema,
   })
   .strict();
 

@@ -15,56 +15,14 @@ import type {
   LocalInstallation,
   LocalInstanceCapabilities,
   ProcessResult,
-  LocalSecrets,
 } from "../../../../src/domains/local-instance/index.js";
 import { runLocalInstance } from "../../../../src/features/local-instance/workflows/localInstance.workflow.js";
 import { encryptLocalBackup } from "../../../../src/features/local-instance/services/localBackup.service.js";
-const release = {
-  version: "0.8.0",
-  workerVersion: "0.3.0",
-  postgresMajor: 18,
-  appImage: "theoryfoundry/local-app:0.8.0",
-  toolingImage: "theoryfoundry/local-tooling:0.8.0",
-};
-async function fixture(): Promise<{
-  root: string;
-  calls: string[][];
-  credentials: Map<string, LocalSecrets>;
-  caps: LocalInstanceCapabilities;
-}> {
-  const root = await mkdtemp(join(tmpdir(), "tf-local-test-"));
-  const assets = join(root, "assets");
-  await mkdir(assets);
-  await writeFile(join(assets, "local-release.json"), JSON.stringify(release));
-  const credentials = new Map<string, LocalSecrets>();
-  const calls: string[][] = [];
-  return {
-    root,
-    calls,
-    credentials,
-    caps: {
-      assets,
-      home: join(root, "home"),
-      signal: new AbortController().signal,
-      prompt: async () => "a long backup password",
-      open: async () => undefined,
-      secrets: async (id, value): Promise<LocalSecrets | undefined> => {
-        if (value) credentials.set(id, value);
-        return credentials.get(id);
-      },
-      run: async (args): Promise<ProcessResult> => {
-        calls.push(args);
-        return {
-          code: 0,
-          stdout:
-            args[0] === "run"
-              ? Buffer.from("fixture snapshot")
-              : Buffer.alloc(0),
-        };
-      },
-    },
-  };
-}
+import {
+  release,
+  fixture,
+  installFixture,
+} from "../fixtures/localInstallation.fixture.js";
 void test("a missing installation is read-only; locks and existing origins prevent accidental adoption", async () => {
   const f = await fixture();
   try {
@@ -152,18 +110,7 @@ void test("restore authenticates a backup before Docker or credential writes and
 void test("failed upgrades retain the cold backup and prevent old-image startup", async () => {
   const f = await fixture();
   try {
-    await mkdir(f.caps.home);
-    const state = { format: 1, id: "0123456789abcdef", port: 53242, release };
-    await writeFile(
-      join(f.caps.home, "installation.json"),
-      JSON.stringify(state),
-    );
-    f.credentials.set(state.id, {
-      database: "a".repeat(64),
-      auth: "b".repeat(64),
-      setup: "c".repeat(64),
-      ai: Buffer.alloc(32, 1).toString("base64"),
-    });
+    await installFixture(f);
     const manifest = join(f.root, "release.json");
     await writeFile(
       manifest,
@@ -175,11 +122,12 @@ void test("failed upgrades retain the cold backup and prevent old-image startup"
       }),
     );
     const run = f.caps.run;
-    f.caps.run = async (args, options): Promise<ProcessResult> =>
-      args.includes("up")
-        ? { code: 1, stdout: Buffer.alloc(0) }
-        : run(args, options);
     const output = join(f.root, "before.backup");
+    f.caps.run = async (args, options): Promise<ProcessResult> => {
+      if (!args.includes("up")) return run(args, options);
+      assert.ok((await stat(output)).size > 52);
+      return { code: 1, stdout: Buffer.alloc(0) };
+    };
     await assert.rejects(
       runLocalInstance(
         { command: "upgrade", open: false, release: manifest, output },
@@ -473,5 +421,29 @@ void test("cancellation after service launch uses an independent cleanup signal 
     } finally {
       await f.cleanup();
     }
+  }
+});
+
+void test("a backup stops after the cold snapshot without starting any services", async () => {
+  const f = await fixture();
+  try {
+    await installFixture(f);
+    const output = join(f.root, "cold.backup");
+    const result = await runLocalInstance(
+      { command: "backup", output, open: false },
+      f.caps,
+      "0.3.0",
+    );
+    assert.equal(result.stopped, true);
+    assert.ok((await stat(output)).size > 52);
+    assert.equal(
+      f.calls.some((args) => args.includes("up")),
+      false,
+    );
+    await assert.rejects(stat(join(f.caps.home, "operation.lock")), {
+      code: "ENOENT",
+    });
+  } finally {
+    await rm(f.root, { recursive: true, force: true });
   }
 });

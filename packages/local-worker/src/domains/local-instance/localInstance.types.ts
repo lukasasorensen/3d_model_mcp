@@ -47,20 +47,18 @@ export interface LocalInstanceCapabilities {
   home: string;
   assets: string;
 }
-export interface LocalCommand {
-  command:
-    | "start"
-    | "status"
-    | "stop"
-    | "logs"
-    | "backup"
-    | "restore"
-    | "upgrade"
-    | "setup";
-  source?: string;
-  port?: number;
-  output?: string;
-  input?: string;
-  release?: string;
-  open: boolean;
-}
+export type LocalCommand =
+  | { command: "start"; port?: number; source?: string; open: boolean }
+  | { command: "restore"; input: string; port?: number; open: false }
+  | {
+      command: "upgrade";
+      release: string;
+      output: string;
+      source?: string;
+      open: false;
+    }
+  | { command: "backup"; output: string; open: false }
+  | { command: "logs"; open: false }
+  | { command: "setup"; open: false }
+  | { command: "stop"; open: false }
+  | { command: "status"; open: false };

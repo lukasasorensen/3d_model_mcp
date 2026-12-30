@@ -9,6 +9,7 @@ import {
   revisionIdSchema,
   artifactIdSchema,
   artifactFormatSchema,
+  artifactMimeTypeSchema,
   CAD_LIMITS,
   opaqueIdSchema,
   exportReceiptSchema,
@@ -127,7 +128,7 @@ export const artifactEventSchema = z
     artifactId: artifactIdSchema,
     revisionId: revisionIdSchema,
     format: artifactFormatSchema,
-    mimeType: z.enum(["model/stl", "model/3mf"]),
+    mimeType: artifactMimeTypeSchema,
     hash: z.string().regex(/^[a-f0-9]{64}$/),
     byteSize: z.number().int().nonnegative().max(CAD_LIMITS.exportBytes),
   })
@@ -145,7 +146,7 @@ export const browserRenderRequestEventSchema = z
     revisionId: revisionIdSchema.optional(),
     source: z.string().min(1).max(CAD_LIMITS.sourceBytes),
     sourceHash: z.string().regex(/^[a-f0-9]{64}$/),
-    format: z.enum(["stl", "3mf"]),
+    format: artifactFormatSchema,
     deadline: z.string().datetime({ offset: true }),
   })
   .strict();

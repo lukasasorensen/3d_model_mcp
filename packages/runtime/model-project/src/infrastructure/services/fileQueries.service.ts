@@ -1,3 +1,4 @@
+import { ARTIFACT_FILES } from "../../shared/artifactFiles.constants.js";
 import {
   projectIdSchema,
   parameterSnapshotFields,
@@ -212,7 +213,7 @@ export class FileProjectQueries {
           { current },
         );
     }
-    const filename = manifest.format === "stl" ? "preview.stl" : "export.3mf";
+    const filename = ARTIFACT_FILES[manifest.format];
     const bytes = await readFile(
       join(
         this.paths.controlRoot(projectId),

@@ -1,3 +1,4 @@
+import { ARTIFACT_FILES } from "../../shared/artifactFiles.constants.js";
 import {
   CONTRACT_VERSION,
   parameterSnapshotFields,
@@ -334,15 +335,11 @@ export class FileProjectWorkflow {
             this.paths.controlRoot(input.projectId),
             "artifacts",
             artifact.hash,
-            artifact.format === "stl" ? "preview.stl" : "export.3mf",
+            ARTIFACT_FILES[artifact.format],
           );
           await copyFile(
             sourcePath,
-            join(
-              candidateRoot,
-              "artifacts",
-              artifact.format === "stl" ? "preview.stl" : "export.3mf",
-            ),
+            join(candidateRoot, "artifacts", ARTIFACT_FILES[artifact.format]),
           );
         }
         const revisionId = this.createId();

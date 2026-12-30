@@ -14,9 +14,24 @@ See [alignment plan](docs/alignment-plan.md) for the staged migration and
   saved updates to verify them. Keep secrets and sensitive logs out of Linear.
   If tracking is unavailable, continue authorized local work and report pending updates.
 - Use `develop` for integration without deployment and `master` for production promotion.
-  Create short-lived `codex/<ISSUE-ID>-<slug>` branches from `develop`
-  (`codex/<slug>` if tracking is unavailable). Open focused PRs. Use `Fixes` only when
-  merging completes the issue, `Contributes to` for partial work, and `Relates to` for context.
+  Before editing, fetch `origin/develop`, inspect the working tree and upstream,
+  and check the branch's PR and Linear issue. Never start work on a stale branch.
+  If the PR merged or closed, the issue is complete, or the branch is abandoned
+  or unrelated, start fresh. Preserve unrelated edits in their original checkout.
+- Start each feature on its own Linear card and short-lived branch from the latest
+  `origin/develop`. Name branches `codex/<ISSUE-ID>-<slug>` with a concise kebab-case
+  description of the actual change. Use `codex/<slug>` when tracking is unavailable.
+  Keep features separate even when they touch the same files.
+- Reuse an in-flight branch only for its active feature or bug fix. Small supporting
+  changes such as agent guidance, documentation or npm updates may accompany it
+  when easy to review together. Split independent work onto a fresh branch.
+- Sync active branches with `origin/develop` before editing. Fetch and check again
+  before pushing, opening or updating a PR, and merging. If behind, rebase unpublished work
+  or merge the trunk into a shared branch, resolve conflicts, recheck versions
+  and rerun verification. Preserve collaborators’ commits. Review the diff against
+  trunk and confirm the branch name and PR scope still match.
+- Open focused PRs. Use `Fixes` only when merging completes the issue,
+  `Contributes to` for partial work and `Relates to` for context.
 - Every implementation or maintenance PR must include a semantic-version bump in
   the root `package.json` and affected package/release manifests. Use patch for fixes
   and maintenance, minor for backward-compatible features, and major for breaking

@@ -1,5 +1,6 @@
 import * as z from "zod/v4";
 import {
+  artifactFormatSchema,
   CAD_LIMITS,
   projectIdSchema,
   opaqueIdSchema,
@@ -23,7 +24,7 @@ const target = {
   version: z.literal("1"),
   projectId: projectIdSchema,
   revisionId: opaqueIdSchema,
-  format: z.enum(["stl", "3mf"]),
+  format: artifactFormatSchema,
 };
 
 export const beginWorkerExportSchema = z

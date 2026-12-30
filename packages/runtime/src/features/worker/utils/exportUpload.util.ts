@@ -1,5 +1,5 @@
 import {
-  CAD_LIMITS,
+  ARTIFACT_FORMATS,
   WORKER_EXPORT_LIMITS,
   completeWorkerExportSchema,
 } from "@theoryfoundry/contracts";
@@ -55,10 +55,7 @@ export async function readWorkerExportUpload(
   if (
     artifact &&
     (!artifact.size ||
-      artifact.size >
-        (parsed.data.format === "stl"
-          ? CAD_LIMITS.previewBytes
-          : CAD_LIMITS.exportBytes))
+      artifact.size > ARTIFACT_FORMATS[parsed.data.format].byteLimit)
   ) {
     throw new RangeError("Artifact exceeds its format limit or is empty.");
   }

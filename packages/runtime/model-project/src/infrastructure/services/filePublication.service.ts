@@ -1,3 +1,4 @@
+import { ARTIFACT_FILES } from "../../shared/artifactFiles.constants.js";
 import {
   CONTRACT_VERSION,
   parameterSnapshotFields,
@@ -60,7 +61,7 @@ export class FileProjectPublication {
       const candidatePath = join(
         this.paths.candidateRoot(input.projectId, input.candidateId),
         "artifacts",
-        artifact.format === "stl" ? "preview.stl" : "export.3mf",
+        ARTIFACT_FILES[artifact.format],
       );
       const bytes = await readFile(candidatePath);
       if (
@@ -81,7 +82,7 @@ export class FileProjectPublication {
       await mkdir(immutableDirectory, { recursive: true });
       const immutablePath = join(
         immutableDirectory,
-        artifact.format === "stl" ? "preview.stl" : "export.3mf",
+        ARTIFACT_FILES[artifact.format],
       );
       if (await this.files.exists(immutablePath)) {
         const immutableBytes = await readFile(immutablePath);

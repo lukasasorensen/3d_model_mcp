@@ -1,4 +1,4 @@
-import { WORKER_EXPORT_LIMITS } from "@theoryfoundry/contracts";
+import { CAD_LIMITS, WORKER_EXPORT_LIMITS } from "@theoryfoundry/contracts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createWorkerExportHandler } from "../../../../dist/features/worker/controllers/workerExport.controller.js";
@@ -165,3 +165,23 @@ test("slow and aborted uploads release their streams", async () => {
     }
   }
 });
+
+for (const [format, limit] of [
+  ["stl", CAD_LIMITS.previewBytes],
+  ["3mf", CAD_LIMITS.exportBytes],
+]) {
+  test(
+    format + " worker accepts the byte limit and rejects one extra byte",
+    async () => {
+      const bytes = new Uint8Array(limit + 1);
+      const result = await readWorkerExportUpload(
+        upload({ ...metadata, format }, bytes.subarray(0, limit)),
+      );
+      assert.equal(result.bytes.length, limit);
+      await assert.rejects(
+        readWorkerExportUpload(upload({ ...metadata, format }, bytes)),
+        RangeError,
+      );
+    },
+  );
+}

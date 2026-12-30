@@ -103,6 +103,32 @@ test("MCP multi-file reads, compact mutations and parameter edits preserve the f
         requestId: "edit",
         toolCallId: "edit",
       };
+      const removeFile = { op: "remove_file", id: "b" };
+      const failed = await client.callTool({
+        name: "edit_model_files",
+        arguments: { ...args, operations: [removeFile] },
+      });
+      assert.equal(failed.isError, true);
+      assert.deepEqual(
+        (await call("read_model_source", { projectId })).model.modelFiles,
+        modelFiles,
+      );
+      const repaired = await call("edit_model_files", {
+        ...args,
+        requestId: "repair",
+        toolCallId: "repair",
+        operations: [
+          removeFile,
+          { op: "update_object", id: "cap", fileId: "a" },
+        ],
+      });
+      assert.deepEqual(
+        repaired.state.files.map((file) => file.id),
+        ["a"],
+      );
+      assert.ok(
+        repaired.state.objects.every((object) => object.fileId === "a"),
+      );
       const edited = await call("edit_parameters", args);
       const stored = await repository.getCandidate(
         projectId,

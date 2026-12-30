@@ -1,6 +1,6 @@
 import type { WorkerExportOperations } from "../workerOperations.port.js";
 import {
-  CAD_LIMITS,
+  ARTIFACT_FORMATS,
   WORKER_EXPORT_LIMITS,
   acceptsWorkerRenderer,
   beginWorkerExportSchema,
@@ -132,10 +132,7 @@ export class WorkerExportWorkflow {
     if (
       input.outcome === "COMPLETED" &&
       (!bytes?.byteLength ||
-        bytes.byteLength >
-          (input.format === "stl"
-            ? CAD_LIMITS.previewBytes
-            : CAD_LIMITS.exportBytes))
+        bytes.byteLength > ARTIFACT_FORMATS[input.format].byteLimit)
     ) {
       throw new CadDomainError(
         "ARTIFACT_LIMIT_EXCEEDED",

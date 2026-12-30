@@ -4,6 +4,7 @@ import type {
 } from "../rendering.types.js";
 import {
   BROWSER_RENDERER,
+  ARTIFACT_FORMATS,
   CAD_LIMITS,
   type Diagnostic,
 } from "@theoryfoundry/contracts";
@@ -79,8 +80,7 @@ export function createOpenScadRenderer(
             ),
           );
         else {
-          const limit =
-            format === "stl" ? CAD_LIMITS.previewBytes : CAD_LIMITS.exportBytes;
+          const limit = ARTIFACT_FORMATS[format].byteLimit;
           if (event.data.bytes.byteLength > limit)
             finish(() =>
               reject(
