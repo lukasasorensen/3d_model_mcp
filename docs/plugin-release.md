@@ -5,12 +5,16 @@ PR #48 retains the optional Codex npm installer and the existing public installe
 The hosted `/mcp` endpoint, browser renderer and account/project authorization stay
 shared. Public directory publication and live client acceptance remain release gates.
 
+Use the [manual hosted prerelease workflow](hosted-plugin-prerelease.md) to
+publish the generated catalogs and both client ZIPs for THE-44. This is separate
+from production promotion and either directory submission.
+
 ## Source and packages
 
 `plugins/theoryfoundry/` owns the shared identity, publisher metadata, logo and
 skills. `tooling/mcp-plugin/` builds client packages and local validation catalogs.
 Publisher: Lukas Sorensen. Production origin: `https://3dai.theoryfoundry.com`.
-Version: 0.22.3, matching the root release. The site is at 0.19.4, the runtime at
+Version: 0.22.4, matching the root release. The site is at 0.19.4, the runtime at
 0.12.2, and the optional npm installer at 0.2.0.
 
 ```sh
@@ -41,7 +45,7 @@ client invocation, and local-edition compatibility.
 ## Operator OAuth provisioning
 
 Apply migrations through `0020_model-files` before starting the
-0.22.3 application or provisioning OAuth clients. See the
+0.22.4 application or provisioning OAuth clients. See the
 [account-key upgrade and duplicate check](dependencies-and-licenses.md#better-auth-database-upgrade).
 Use the same public-origin environment and database as the deployed application.
 The commands add exact callbacks and preserve an existing disabled client. `--replace`
