@@ -1,16 +1,13 @@
 # Hosted local-worker exports
 
-THE-22 adds hosted STL/3MF export leases for THE-15. A worker renders locally and
-uploads bytes; the hosted service owns revision identity, capacity, artifact
-validation, metadata, and download receipts. CLI packaging and npm publication
-remain separate work.
+A worker renders STL or 3MF locally and uploads it. The hosted service owns revision
+identity, capacity, artifact validation, metadata and download receipts.
 
 ## Access and rollout
 
-Apply migration `0012_worker-export-jobs.sql` with the normal migration runner
-before running this version. Both `THEORYFOUNDRY_REMOTE_MCP_ENABLED=1` and
-`THEORYFOUNDRY_LOCAL_WORKER_ENABLED=1` are required. Every operation uses the
-existing OAuth CAD resource (`<origin>/mcp`), `cad:tools` scope and current grant
+Apply committed migrations and [enable both flags](local-worker-availability.md).
+
+Every operation uses the existing OAuth CAD resource (`<origin>/mcp`), `cad:tools` scope and current grant
 checks described in [worker validation](local-worker-validation.md). Cookies
 alone do not authorize workers. Native clients may omit Origin; a supplied
 Origin must equal the configured public origin. Responses use `no-store`.
@@ -118,4 +115,3 @@ THEORYFOUNDRY_TEST_EXPORT_DATABASE_URL=postgresql://... \
 Use an **empty disposable database**: this test applies every committed migration.
 It exercises simultaneous owner-capacity and shared browser/worker quota admission,
 duplicate completion, and completion/cancel races with separate connections.
-Production migration, flag enablement, and live client acceptance are separate.

@@ -80,7 +80,7 @@ To let this account invite others, follow the [system admin setup](system-invita
 
 The command prints `Provisioned account ... with user ID ...`. Copy that ID into
 `THEORYFOUNDRY_ACTOR_USER_ID` in `apps/site/.env.local` and, when registering the local MCP
-server below, into its environment configuration. Use the same database and
+server, into its environment configuration. Use the same database and
 account for the site and MCP server. The site itself gets your identity from
 your signed-in session.
 
@@ -160,21 +160,13 @@ Commit the generated SQL file, `drizzle/meta/*_snapshot.json`, and
 should not be edited by hand. Production migrations should run as a controlled
 deployment step before application code begins relying on the new schema.
 
-## Upgrading an existing installation after the rename
+## Upgrading an existing installation
 
-Rename application environment variable prefixes to `THEORYFOUNDRY_` in local
-configuration, and update MCP registrations to the identifiers shown below. The
-sibling deployment repository maps its existing deployment settings to the new
-application variable names; update both repositories together.
-Reinstall workspace dependencies with `pnpm install --frozen-lockfile`, then run
-`pnpm db:migrate` against the existing database before restarting the application.
-The notification migration updates the existing trigger functions without changing
-stored projects, revisions, or SQL table names. Reprovision the public OAuth client
-with `pnpm oauth:provision` and reconnect Codex using `theoryfoundry-codex`.
-
-The Compose project, default database, and volume names now use `theoryfoundry`.
-For existing data, retain the original `DATABASE_URL` and explicitly configure
-Compose to use the existing volume and database, or back up and restore into the
-new database before switching. The new volume name does not automatically move
-existing data. Filesystem repositories now store metadata under `.theoryfoundry`;
-rename the previous metadata directory in each existing workspace before use.
+Keep the original database, volume and `BETTER_AUTH_SECRET`. Before switching from
+an older installation, check the [account key migration](dependencies-and-licenses.md#better-auth-database-upgrade).
+For the TheoryFoundry rename, update environment prefixes to `THEORYFOUNDRY_`,
+MCP registrations and filesystem metadata directories to `.theoryfoundry`. The
+new Compose defaults create a separate volume. Explicitly select the original
+database and volume or restore a backup before switching. Reinstall dependencies,
+run `pnpm db:migrate`, rebuild packages and restart. For hosted clients, review
+[OAuth provisioning](mcp-clients.md#operator-provisioning-and-manual-codex-setup).

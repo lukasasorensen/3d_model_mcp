@@ -3,10 +3,9 @@
 Hosted UI/API enablement and the browser-only launch are described in
 [local worker availability](local-worker-availability.md).
 
-THE-15 packages the existing stdio worker as `@tfoundry/local-worker@0.8.1`.
-The CLI provides `setup`, `serve`, `login`, `logout`, `doctor`, `--help` and
-`--version`. See the [package README](../packages/local-worker/README.md) for
-version-pinned client configuration and commands after registry publication.
+The [package README](../packages/local-worker/README.md) lists CLI commands and
+version-pinned client setup. Use the [release checklist](worker-release.md) for
+candidate inspection and registry verification.
 
 ## Build and artifact boundary
 
@@ -27,10 +26,7 @@ and documented examples together for the next stable release. This command does 
 publish anything. See [release procedure](worker-release.md) for artifact inventory,
 registry verification and the outstanding live acceptance gates.
 
-The public package uses the user-owned `@tfoundry` npm scope because `@theoryfoundry`
-is unavailable. Publication explicitly targets npm with public access. The workspace
-packages retain their names and remain private. The generated
-manifest exposes one executable, `theoryfoundry-worker`, and bundles the internal
+The workspace packages are private. The generated manifest exposes one executable, `theoryfoundry-worker`, and bundles the internal
 worker/authentication/renderer/contracts code. Runtime npm dependencies have exact
 versions from the installed lockfile graph; native optional packages remain npm
 dependencies. Transitive resolution follows those packages' published manifests.
@@ -38,7 +34,7 @@ No `workspace:`, repository-relative import, source map, database package,
 development dependency or repository checkout is required at runtime.
 
 The tarball includes the HTML/JS renderer, existing hash-pinned OpenSCAD/WASM and
-BOSL2 assets, usage documentation and upstream notices. There are no lifecycle
+BOSL2 assets, usage documentation and [upstream notices](../packages/local-worker/THIRD_PARTY_NOTICES.md). There are no lifecycle
 scripts. Installation does not download Chromium, access credentials or prompt
 for login. `setup` explicitly installs the pinned Playwright Chromium revision
 and renders a PNG; repeated setup reuses its browser cache. Linux system packages
@@ -79,26 +75,10 @@ The fixture registry and temporary directories are cleaned up afterward.
 The full check covers help/version, missing-browser diagnostics, repeated setup,
 cold Chromium download, real PNG rendering from packaged assets, native binding loading, login/logout
 argument validation, synthetic-account credential diagnostics, and offline stdio
-initialization/listing of twelve tools followed by EOF cleanup. Chromium uses an
+initialization and tool discovery followed by EOF cleanup. Chromium uses an
 empty temporary browser cache outside the repository. No production account is used.
-
-The macOS arm64 run on Node 24.21.0 passed. Native binding loading passed; the
-synthetic account in the isolated HOME reported `CREDENTIAL_STORE_UNAVAILABLE`.
-Doctor and logout failed closed as expected. This does not establish successful
-real-account keychain access or end-to-end OAuth from the tarball.
 
 CI builds the tarball after `pnpm verify` and runs the same external dlx harness
 with `--smoke`, which omits browser installation/rendering and account-store access.
 The ordinary CLI tests cover command routing, argument rejection, cancellation,
 safe diagnostics and renderer cleanup with injected capabilities.
-
-## Remaining release gates
-
-Initial support is scoped to Apple Silicon macOS; THE-32 tracks other platforms.
-Public npm publication and distribution terms remain release gates;
-see [third-party notices](../packages/local-worker/THIRD_PARTY_NOTICES.md).
-Supported-platform browser/native-store checks, real OAuth login/rotation/logout,
-and real Codex/Claude validation/PNG/STL/3MF journeys with the project tab closed
-remain acceptance work. Hosted provisioning, flags, migrations, deployment and
-enablement require their own rollout. THE-15 remains In Progress. THE-9 retains
-production browser/OAuth/render/export acceptance.

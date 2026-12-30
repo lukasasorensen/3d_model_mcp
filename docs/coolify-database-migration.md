@@ -12,8 +12,7 @@ application on the same VM. These are operator steps, not automatic behavior of
    `pg_restore --list` checks only the archive catalog; rehearse restoration into
    a disposable PostgreSQL 18 database before scheduling cutover.
 3. Set the new Coolify application's PostgreSQL username/database/password and
-   exact public origins. Preserve the old `BETTER_AUTH_SECRET`; copying this
-   secret alone does not copy accounts or projects. Do not provision duplicates.
+   exact public origins. Preserve the old `BETTER_AUTH_SECRET` and any AI encryption keys. Do not provision duplicate accounts.
 4. Use the reviewed PostgreSQL 18.6 Compose configuration. The old database is
    `rjls-cad-postgres-1`, with `rjls-cad_postgres-data` mounted at
    `/var/lib/postgresql`. The new stack uses a separate Coolify-scoped
@@ -66,11 +65,14 @@ roles or custom grants. `--single-transaction` leaves no partial restore on
 failure. It is suitable for this small demo database; review transaction/lock
 limits for larger databases. Stop on any error before running migrations.
 
-After restore, apply the new application's committed migrations using its built
-tooling image, then start the app through the normal Coolify deployment flow:
+Before replay, finish any export copy and attach the complete independent journal.
+Use an isolated journal copy for rehearsal. Follow [erasure recovery](data-erasure.md#recovery-from-backup)
+and keep writers disconnected until verification succeeds. Run migrations and
+offline replay using the built tooling image:
 
 ```bash
-cad_compose run --rm --no-deps --no-build migrate pnpm db:migrate
+cad_compose run --rm --no-deps --pull never migrate sh -ec \
+  'pnpm db:migrate && node packages/runtime/dist/replayErasures.composition.js --offline'
 ```
 
 The deployment may run migrations again; already applied migrations should be
@@ -87,7 +89,7 @@ there will not automatically return to the old database. For the final cutover:
 3. Restore that final dump into a fresh final target. A target populated during
    rehearsal is not empty; choose a new target or review an explicit reset of
    only that disposable target before restoring. Never reset the old database.
-4. Apply migrations and verify account/project/revision counts without publishing
+4. Apply migrations, replay erasures and verify account/project/revision counts without publishing
    private emails, model sources, tokens, or credentials in evidence.
 5. Start the new app, verify readiness, existing sign-in, project history,
    rendering and exports, then switch the production tunnel/proxy route.

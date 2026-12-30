@@ -1,6 +1,6 @@
 # Architecture
 
-The authenticated combined runtime preserves one directional trust path:
+Website chat follows this path:
 
 ```text
 Next.js/React UI -> v3 NDJSON gateway -> LangChain createAgent
@@ -40,7 +40,7 @@ never grant authority. Hosted render completions are persisted as token-hash, us
 project, candidate, session, source-hash, and deadline-bound jobs so any app instance can
 accept a completion without weakening one-time validation.
 
-OpenSCAD source is the canonical model. The browser compiles the exact source hash to
+OpenSCAD source is the canonical render input. Revisions may also store [parameters](project-parameters.md) and [model files](model-files.md). The browser compiles the exact source hash to
 an ephemeral STL preview or 3MF download using pinned OpenSCAD WASM and BOSL2 assets.
 Normal viewer meshes remain local. Requested MCP exports upload bounded STL/3MF
 bytes to private temporary server storage; validated receipts and expiring download
@@ -59,21 +59,11 @@ links are described in [CAD operations](cad-operations.md).
   STL and 3MF for integration tests. Its name and tessellation metadata say
   `test-only`; it proves cross-layer contracts, not browser OpenSCAD execution.
 
-Opt-in HTTP MCP uses OAuth and the same owner-scoped capabilities; see
-[MCP clients](mcp-clients.md). Sharing/collaboration, arbitrary mesh upload/editing, generic
-shell/file tools and engineering/manufacturing approval
-are outside this MVP.
+Opt-in HTTP MCP uses OAuth and the same owner-scoped capabilities. See [MCP clients](mcp-clients.md).
 
-## Engineering alignment
+## Local rendering options
 
-The workspace is being aligned in staged PRs with the reusable TypeScript template.
-See [architecture conventions](architecture-conventions.md) for the target module/layer
-rules and [alignment plan](alignment-plan.md) for which checks and migrations are complete.
-
-## Local worker authentication
-
-`@theoryfoundry/worker-auth` is a private Node package depending only on shared
-contracts within this workspace. It owns browser OAuth login, OS refresh credentials,
-cross-process rotation and logout for the future hosted-project local worker. It has
-no database or renderer dependency and is forbidden in browser bundles. See
-[worker authentication](local-worker-authentication.md) for trust and release boundaries.
+The [local stdio worker](local-stdio-worker.md) uses [worker authentication](local-worker-authentication.md)
+to access hosted projects and renders in managed Chromium without an open project tab.
+The [local edition](local-edition.md) also runs the app and PostgreSQL on the user's machine.
+See [architecture conventions](architecture-conventions.md) for module and layer rules.

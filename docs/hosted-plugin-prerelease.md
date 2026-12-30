@@ -58,7 +58,7 @@ It does not deploy the site, publish the local worker or submit a directory list
 
 ## Artifact visibility
 
-This repository is public. [Signed-in GitHub users with read access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
+[Signed-in GitHub users with repository read access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
 can download the full candidate for 14 days, including dry runs and runs awaiting
 approval. Keep credentials, reviewer account details and private files out of the
 candidate, logs and run summary. Environment approval controls publication only.

@@ -20,21 +20,18 @@ Browser claims run on stream readiness, render notifications, tab visibility, re
 
 ## Deploy and operate
 
-- Apply migration `0004_milky_slapstick` before updating the application. Readiness requires the notification function. Existing SQL names and HTTP command endpoints remain unchanged.
-- Finish in-flight local MCP jobs, then restart both the app and stdio MCP processes. Existing filesystem jobs are not migrated. `THEORYFOUNDRY_LOCAL_BRIDGE_ROOT` is retired; both processes must use the same database and actor ownership.
+- Apply committed migrations and restart the app and stdio processes together.
+  Both use the same database and actor ownership. Reload open tabs.
+
 - Each process reserves up to one additional PostgreSQL connection for notifications. Keep it outside long transactions. Reconnect failures are logged without payloads or credentials.
 - Monitor `pg_notification_queue_usage()`. A full notification queue or trigger error can fail the writing transaction; notifications are part of that transaction.
 - Verify streaming through the production tunnel using two signed-in tabs: promote and restore in one, observe history/current updates in the other, then repeat after disconnecting/reconnecting a tab. Check that idle tabs do not issue project GET or render-claim polling.
 - Code rollback can retain the additive migration. Do not drop enum values or remove triggers while updated processes still use them.
 
-Tests cover transaction rollback, local/remote claims and token binding, notification-driven waits, deadline and abort wakeups, SSE isolation and revocation, and historical-selection behavior. Live tunnel delivery is an environment acceptance check and is not established by the unit suite.
-
 ## PNG preview delivery
 
-Migrations `0005_watery_kulan_gath` and `0006_preview-notifications` add
-`browser_preview_jobs`, `browser_presence`, and the `preview_job_changed` trigger.
-Readiness requires the enabled preview trigger. Apply both before restarting app
-and stdio processes; rollback can retain these additive migrations.
+Readiness requires the `preview_job_changed` trigger on `browser_preview_jobs`.
+The `browser_presence` table tracks tab availability.
 
 The preview service pins an authorized revision or validated candidate before
 checking browser availability. Jobs are distinct from validation receipts. Local
@@ -42,6 +39,7 @@ and remote MCP use the same preview endpoints, respecting their existing gates:
 
 - `POST /v1/projects/:projectId/preview-presence`
 - `POST /v1/projects/:projectId/preview-jobs/claim`
+- `POST /v1/projects/:projectId/preview-jobs/status`
 - `POST /v1/projects/:projectId/preview-jobs/complete`
 
 Preview triggers publish only owner/project/job identifiers with `kind: preview`
@@ -55,9 +53,8 @@ The SSE parser exposes fifteen-second heartbeat comments separately from job
 invalidations. Browser acknowledgements refresh owner/project/tab-scoped presence,
 including visibility, readiness, busy state, and supported delivery modes. Presence
 uses a fresh in-memory tab ID, independently of the sessionStorage session ID, so
-cloned tabs cannot overwrite each other. Migration `0007_noisy_wiccan` backfills
-existing rows with distinct IDs and changes the presence primary key; apply it
-before restarting and reload existing browser tabs. Presence
+cloned tabs cannot overwrite each other. Presence
+
 expires after forty-five seconds; this is an availability estimate, not proof of a
 closed tab. A heartbeat alone does not issue project reads or job claims.
 
@@ -77,11 +74,12 @@ expired jobs are swept on startup and preview/presence activity. An idle stopped
 application may retain expired rows until the next sweep. No permanent PNG cache
 is created. Log records contain only duration, outcome, and byte count.
 
-Production acceptance: verify the existing tunnel streams `ready` and preview
-invalidations without buffering; request a preview with the page absent, follow
-the returned URL, sign in and retry; inspect all camera presets before promotion;
-repeat after an SSE disconnect. Confirm idle tabs send only presence acknowledgements
-and that SQL job reads occur on notifications/deadlines rather than timers.
+## Deployment check
+
+Verify the public proxy streams `ready` and preview invalidations without buffering.
+Request a preview with the page absent, follow the returned URL, sign in and retry.
+Check all camera presets and repeat after an SSE disconnect. Idle tabs should send
+only presence acknowledgements.
 
 During rendering, SSE invalidations and reconnect readiness trigger coalesced
 `POST /v1/projects/:projectId/preview-jobs/status` checks for the active job.

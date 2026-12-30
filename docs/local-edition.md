@@ -1,9 +1,7 @@
 # Fully local TheoryFoundry edition
 
-THE-50 adds a self-hosted website/API and PostgreSQL stack with a native rendering
-worker and a skills-only plugin. No hosted TheoryFoundry account, API or project
-store is required. Preserve `apps/site`, existing package identities and the nested
-model-project package. Existing hosted/browser connections are independent.
+Run the website, API and PostgreSQL locally with a native rendering worker
+and a skills-only plugin. The local instance uses its own account and project store.
 
 ## Run from a checkout
 
@@ -33,18 +31,11 @@ fixed afterward. `THEORYFOUNDRY_LOCAL_HOME` selects a separate installation.
 `THEORYFOUNDRY_CONNECTION_HOME` can separately select the CLI connection profile.
 The CLI refuses remote Docker contexts and pins the inspected local Unix socket.
 
-The current release set is application/plugin **0.22.4**, worker **0.8.1**,
-contracts **0.10.3**, gateway **0.7.3**, runtime **0.12.2**, MCP **0.7.0**,
-site **0.19.4**, PostgreSQL **18**. Packaged image names are
-`theoryfoundry/local-app:0.22.4` and `theoryfoundry/local-tooling:0.22.4`. They can be
-loaded from reviewed image archives or built from the explicit checkout with
-`--source`. Nothing publishes images, npm packages or plugins automatically.
-
-Application 0.13.0 also requires migration `0020_model-files` for revision-bound
-[file snapshots](model-files.md). Migration `0019_auth-provider-account-key` is required for the
-patched authentication library. The local lifecycle runs migrations before readiness;
-[check duplicate account keys](dependencies-and-licenses.md#better-auth-database-upgrade)
-before upgrading an existing database. Historical credentials are retained.
+The local app and tooling image tags use the root package version. Build them
+with `--source` or load reviewed archives. The lifecycle applies migrations
+before readiness, including `0020_model-files` for [file snapshots](model-files.md).
+Before upgrading, [check duplicate account keys](dependencies-and-licenses.md#better-auth-database-upgrade)
+for migration `0019_auth-provider-account-key`.
 
 Published worker packages instead carry digest-pinned GHCR app/tooling images and
 a digest-pinned PostgreSQL image. `local start` inspects all three locally, pulls
@@ -80,13 +71,12 @@ their exact digests, resolves PostgreSQL's digest, and packages the matching wor
 and plugin as candidate artifacts. Its initial image platform is `linux/arm64`,
 matching the Apple Silicon target. It does not publish npm packages/plugins.
 
-Before dispatch, record THE-15 distribution clearance and configure the protected
+Before dispatch, record [distribution clearance](worker-wasm-clearance.md) and configure the protected
 `local-edition-release` GitHub environment with
 `LOCAL_EDITION_DISTRIBUTION_CLEARED=true`. Public image access must be enabled by
 the package owner; new GHCR packages default to private. The workflow refuses to
 finish a candidate until anonymous digest pulls succeed. A first attempt may
-require enabling visibility and rerunning. No clearance or publication is claimed
-by adding this workflow.
+require enabling visibility and rerunning.
 
 `THEORYFOUNDRY_LOCAL_RELEASE_MANIFEST=/absolute/local-release.json pnpm pack:worker`
 embeds the resolved manifest. Packaging rejects mismatched application/worker
@@ -114,7 +104,9 @@ skip worker cleanup. Candidate version checks are cancellable too. Cancellation
 exits with 130 (SIGINT) or 143 (SIGTERM). After 45 seconds, an unresponsive process
 group is terminated and the launcher reports that `local stop` is required.
 
-The same-chat CLI uses the existing stdio worker through the official MCP SDK:
+## Calling tools from the CLI
+
+The CLI uses the stdio worker through the MCP SDK:
 
 ```sh
 printf '{}\n' > /absolute/projects.json
@@ -146,8 +138,7 @@ database and migration services use only an internal network, preventing applica
 egress. The gateway forwards only to the app, validates Host/Origin and preserves
 streaming/cancellation; it does not receive installation secrets. Docker Desktop
 requires the gateway because publishing an internal-only container is unreachable
-from the host. Actual localhost access and app egress denial are acceptance gates. No remote feature-flag server or external AI provider is needed for
-CLI CAD. Cloud AI connections are optional and require deliberate configuration.
+from the host. CLI CAD works without a remote feature-flag server or AI provider.
 
 HTTP cookies and MCP origins are relaxed only when the explicit local-edition flag
 selects matching canonical loopback HTTP origins. Public production HTTPS policy is
@@ -191,9 +182,15 @@ Worker credential locks remain separate and retain their existing recovery rules
 
 ## Verification and distribution
 
-First target: Codex on Apple Silicon macOS. Other platforms/client journeys remain
-unverified until exercised. Automated fixtures are not Docker/native-client acceptance.
-See `docs/local-edition-verification.md` for the actual evidence and remaining gates.
-Run focused lifecycle/auth/artifact checks, packed external acceptance and `pnpm verify`.
-Public npm/images/plugin publication and the existing OpenSCAD distribution gate
-remain separate. This implementation does not deploy or alter the hosted service.
+Test the installed tarball on Apple Silicon macOS using disposable Docker
+projects, homes, accounts and native credentials:
+
+```sh
+pnpm acceptance:local-edition --cli /absolute/installed/dist/cli.js
+node tooling/local-instance/imageAcceptance.script.mjs
+```
+
+The first command checks setup, OAuth, rendering, exports, network isolation,
+restart and encrypted recovery. The second checks digest pulls and cache reuse
+against a local registry. Separately verify anonymous GHCR pulls, the exact npm
+package and the installed skill in a real Codex session before release.

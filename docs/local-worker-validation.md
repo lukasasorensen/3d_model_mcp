@@ -1,16 +1,12 @@
 # Hosted local-worker validation API
 
-This is the first API slice of THE-15, tracked by THE-18. It supports validation
-leases only. Project CRUD and promotion remain existing hosted MCP tools. Export
-jobs, client registration/login, and the distributed stdio worker are subsequent
-work. [Preview source delivery](local-worker-preview-source.md) is implemented
-separately under THE-19.
+The [stdio worker](local-stdio-worker.md) uses these leases to validate candidates,
+[preview source](local-worker-preview-source.md) for PNGs and
+[export leases](local-worker-exports.md) for STL and 3MF.
 
 ## Enablement and authentication
 
-Apply committed migration `0011_worker-validation-jobs.sql` through the normal
-database migration command before enabling these endpoints. This work does not
-apply migrations to a deployed database. Both server flags must be enabled:
+Apply committed migrations and enable [both flags](local-worker-availability.md):
 
 ```dotenv
 THEORYFOUNDRY_REMOTE_MCP_ENABLED=1
@@ -20,9 +16,7 @@ THEORYFOUNDRY_LOCAL_WORKER_ENABLED=1
 The worker flag defaults to zero. All operations are POST requests under
 `/v1/worker/validation/`. They require a valid OAuth bearer token for the existing
 CAD resource (`<origin>/mcp`), including its `cad:tools` scope and current grant.
-These routes extend that protected CAD resource; they do not accept session
-cookies or tokens intended for another resource. Provisioning a dedicated local
-worker OAuth client and local credential storage remain the next auth milestone.
+See [worker OAuth](local-worker-authentication.md).
 
 Native callers may omit Origin; a supplied Origin must match the configured CAD
 origin. Responses use `Cache-Control: no-store`. Capabilities belong in request
@@ -78,26 +72,3 @@ identify it as `local-worker`.
 
 Existing exact-parent promotion checks remain authoritative. This API never
 promotes a candidate automatically and never requires a visible project tab.
-
-## Verification
-
-Focused checks:
-
-```bash
-pnpm build:packages
-pnpm --filter @theoryfoundry/runtime test
-```
-
-Integration fixtures use the real PostgreSQL engine through PGlite and apply all
-committed migrations. They cover ownership/capability/hash/provenance binding,
-capacity, cancellation, expiry, concurrent callers, duplicate/conflicting
-completion, promotion after completion, and transaction rollback. PGlite models a
-single-connection pool; this does not claim live multi-replica acceptance.
-HTTP checks cover disabled routes, foreign origins, cookie-only rejection,
-strict payloads, bounded streaming, and operational error status codes.
-
-Run `pnpm verify` for the complete existing browser/MCP regression suite. Public
-worker client and deployed end-to-end acceptance remain separate milestones.
-
-STL/3MF leases and binary completion are documented in
-[worker exports](local-worker-exports.md).

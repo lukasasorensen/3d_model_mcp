@@ -1,8 +1,7 @@
 # Hosted local-worker preview source API
 
-THE-19 adds source delivery for local PNG rendering under THE-15. This endpoint
-only reads canonical source. It does not render, require browser presence,
-enqueue jobs, change candidates, or upload/store PNGs.
+This endpoint reads canonical source for local PNG rendering without a browser
+tab or a render job.
 
 ## Access
 
@@ -14,10 +13,7 @@ Browser cookies alone are insufficient. Native clients can omit Origin; a
 supplied Origin must match the configured origin. Every response is non-cacheable.
 
 JSON requests are limited to 128 KiB, including streamed bodies, with a ten-second
-read deadline. Source is limited separately to 256 KiB of UTF-8 bytes. No new
-database migration is needed; the existing committed schema must be applied.
-Dedicated worker OAuth registration, credentials, CLI packaging, and production
-enablement remain separate work under THE-15.
+read deadline. Source is limited separately to 256 KiB of UTF-8 bytes.
 
 ## Protocol version 1
 
@@ -47,7 +43,7 @@ authorize promotion or exports; those operations independently recheck access.
 No view parameter is needed: one source target supports all local camera views.
 The eventual worker renders PNGs locally and returns MCP image content directly.
 
-## Failures and verification
+## Failures
 
 - Disabled endpoints: 404; missing/invalid/revoked OAuth: 401; insufficient scope
   or foreign Origin: 403.
@@ -56,17 +52,3 @@ The eventual worker renders PNGs locally and returns MCP image content directly.
   source integrity/size conflicts: 409.
 - Authentication storage failures: 503 `AUTHENTICATION_UNAVAILABLE`; other
   operational failures: 503 `WORKER_PREVIEW_SOURCE_UNAVAILABLE`.
-
-Focused verification after building packages:
-
-```bash
-pnpm build:packages
-pnpm --filter @theoryfoundry/runtime test
-pnpm --filter @theoryfoundry/model-project db:generate
-```
-
-Tests exercise PostgreSQL-backed source selection and owner/project isolation,
-historical revision stability, candidate states, corruption, UTF-8 limits, no-job
-behavior, OAuth audience/scope/revocation, bounded requests, and error handling.
-Run `pnpm verify` for the browser/MCP regressions and production build. These
-checks do not establish deployed worker enablement or live Codex/Claude acceptance.

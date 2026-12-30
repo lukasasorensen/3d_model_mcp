@@ -1,8 +1,7 @@
 # Architecture conventions
 
-This is the target adopted from `pnpm-ts-template` at commit `26d3789`.
-The [product architecture](architecture.md) describes current behavior;
-[the migration plan](alignment-plan.md) distinguishes implemented checks from future work.
+See [product architecture](architecture.md) for runtime behavior.
+
 Preserve workspace and deployment boundaries. Add meaningful domain or feature modules
 inside each owning package, without empty template scaffolding.
 
@@ -81,11 +80,10 @@ command or bypass for new naming, placement, formatting, size or dependency debt
 
 CI compares against the event's base commit; local checks use `origin/master`.
 Fetch first, or set `ALIGNMENT_BASE_REF` to the actual integration base. Missing
-history fails closed. Historical baseline policies still reject widened or
-retargeted records and support inspection of the original migration snapshots.
+history fails closed.
 
 `pnpm verify` checks formatting without rewriting, naming and file size, resolved
 module/layer/barrel dependencies, browser bundles, package boundaries, tests and
 production builds. Source checks cover workspace aliases, type-only imports,
 cycles and unresolved imports. See [enforcement details](architecture-enforcement.md)
-and the [coverage inventory](test-coverage.md).
+or run `pnpm test:list` for current test ownership.

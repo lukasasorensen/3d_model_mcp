@@ -1,4 +1,4 @@
-# Revision-bound model files (THE-56)
+# Revision-bound model files
 
 Projects can store a versioned `modelFiles` snapshot alongside their exact validated
 OpenSCAD source. Each file has a stable ID, display name and editable body. Each
@@ -44,10 +44,7 @@ Version 1 supports one explicit `union`, `difference`, or `intersection` over an
 ordered list of object IDs. Every object occurs exactly once. Difference subtracts
 later operands from the first. Object/file collection order has no geometric effect;
 only the explicit composition order does. Multiple objects can refer to the same
-file, and unused files remain in the snapshot. Nested CSG trees and per-object transforms remain outside this foundation.
-[Dedicated AI file/object tools](model-file-tools.md) add version 2 visibility and
-display order without changing version 1 assembly. THE-58–59 own the layers UI and
-combined preview/export acceptance.
+file, and unused files remain in the snapshot. For visibility, order and transforms, see [model file tools](model-file-tools.md) and [object editing](modeling-interactions.md).
 
 Files are self-contained OpenSCAD bodies, each enclosed in its own `union()` block.
 This keeps local declarations separate and makes each object's geometry one CSG
@@ -99,34 +96,12 @@ Legacy records stay unchanged with no automatic file splitting. Supplying a comp
 revisions retain their files. Older strict clients must upgrade before reading or
 editing multi-file documents. Dedicated file-management tools are documented in [model file tools](model-file-tools.md).
 
-## Migration and versions
+## Storage and verification
 
-Apply additive migration `0020_model-files` after existing migrations before server
-startup. It adds nullable JSONB `model_files` columns to candidates and revisions.
-Existing rows, hashes, revisions, SQL ownership and artifact records are unchanged.
-No renderer pins, environment variables or new tables are introduced.
+Migration `0020_model-files` adds nullable JSONB `model_files` columns to candidates
+and revisions. Restore carries the entire snapshot, including labels, presentation,
+visibility and transforms, with the exact historical source and validated artifacts.
 
-Once-per-PR versions relative to develop: root/hosted/local plugins 0.12.2 → 0.13.0;
-contracts 0.6.1 → 0.7.0; model-project 0.7.1 → 0.8.0; MCP 0.4.1 → 0.5.0;
-gateway/local-worker 0.5.1 → 0.6.0; runtime 0.8.1 → 0.9.0; site 0.10.2 → 0.11.0.
-Worker/client pins and generated MCP metadata follow the manifests. Publication,
-deployment and authenticated live acceptance remain separate from this PR.
-
-## Verification
-
-Filesystem and PGlite regressions exercise legacy adoption, canonical retries,
-metadata-only changes, composition order, parameter edits, reopen, historical reads,
-restore, cancellation, stale promotion, failed publication, corruption and foreign-owner
-access. MCP integration exercises actual client/server serialization, compact mutation
-replies, snapshot reads and parameter edits. PGlite is fixture evidence, not a live
-PostgreSQL deployment.
-
-`pnpm acceptance:model-files` exercises the pinned sandboxed Chromium/OpenSCAD renderer,
-parses both STL and 3MF bounds independently, promotes four union/difference/intersection
-and parameter-change cases, and restores the original snapshot/source. The local run
-passed on November 16, 2026 with OpenSCAD 2026.07.20, BOSL2 v2.0.741 and Chromium
-149.0.7827.55. File-local declarations stayed isolated. Report:
-`dist/model-files-acceptance/report.json`. Full verification and CI are recorded in the PR.
-
-For v2 visibility, restored presentation metadata and accepted-revision download
-behavior, see [multi-object rendering, restoration and export](multi-object-lifecycle.md).
+Run `pnpm acceptance:model-files` with Chromium to check composition, visibility,
+parameter changes, restore and independently parsed STL/3MF geometry. The report
+is in `dist/model-files-acceptance/report.json`.

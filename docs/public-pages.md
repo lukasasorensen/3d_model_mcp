@@ -1,7 +1,6 @@
 # Public support, Privacy and Terms
 
-THE-44 owns `/support`, `/privacy` and `/terms`. The pages share public navigation
-and are linked from sign-in. They are available without login.
+`/support`, `/privacy` and `/terms` share public navigation and are linked from sign-in.
 
 ## Owner-confirmed decisions
 
@@ -30,22 +29,10 @@ handling and deletion. There are no feature inventories or product-specific cont
 
 The Privacy copy follows the [account and project erasure workflow](data-erasure.md)
 and the [production backup retention policy](production-backup-retention.md).
-The first expiration and subsequent NAS transfer were verified November 30, 2026.
-The policy explains that backup or verification outages can delay expiration. It retains separate treatment for support correspondence, security
-records and external services.
+Check retention language against the actual archive policy, including delays
+during outages and separate handling of support correspondence and security records.
 
 Verify all three pages signed out after deployment, including contact links
 and mobile navigation. Enter the verified production URLs in the plugin
 publication metadata. Record the browser-to-export walkthrough and complete
 the directory and installed-client checks separately.
-
-## Drafting references
-
-The copy is based on the owner's decisions and inspected authentication/project
-storage and MCP authorization behavior. General drafting references:
-
-- [FTC: Protecting personal information](https://www.ftc.gov/business-guidance/resources/protecting-personal-information-guide-business)
-  for the data inventory, purpose, access and retention review.
-- [TermsFeed privacy template](https://www.termsfeed.com/blog/sample-privacy-policy-template/)
-  and [terms template](https://www.termsfeed.com/blog/sample-terms-and-conditions-template/)
-  as structural references; no generator service or paid plan is required by this change.

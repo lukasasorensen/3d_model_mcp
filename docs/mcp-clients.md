@@ -2,14 +2,8 @@
 
 ## Test the MCP tools with Codex
 
-This workflow uses Codex as the MCP client, so model reasoning uses the ChatGPT
-account signed into Codex instead of an API key in this application. OpenSCAD,
-BOSL2, and generated previews remain local while project history is stored in PostgreSQL. The site chat stays
-on the deterministic `mock` provider and is not involved.
-
-Codex supports local stdio MCP servers and shares their configuration across the
-ChatGPT desktop app, Codex CLI, and IDE extension. Confirm that Codex is using
-your ChatGPT subscription:
+Codex uses its own account for reasoning. The site handles rendering and
+PostgreSQL stores history. Confirm your Codex login:
 
 ```bash
 codex login status
@@ -17,43 +11,13 @@ codex login status
 codex login
 ```
 
-Complete [Run everything locally](local-development.md#run-everything-locally) first, including
-starting PostgreSQL, applying migrations, and provisioning your account. Keep
-your existing `BETTER_AUTH_SECRET`. The site and MCP server use the same database;
-the stdio server is explicitly bound to your provisioned account ID:
+Complete [local setup](local-development.md#run-everything-locally). Check that
+`apps/site/.env.local` has `THEORYFOUNDRY_LOCAL_MCP_BRIDGE=1` and the provisioned
+`THEORYFOUNDRY_ACTOR_USER_ID`. The stdio process must use the same database and
+account as the signed-in browser. Build the server with `pnpm mcp:build`.
 
-```dotenv
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/theoryfoundry
-BETTER_AUTH_URL=http://localhost:3000
-BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
-THEORYFOUNDRY_ALLOWED_ORIGIN=http://localhost:3000
-THEORYFOUNDRY_CHAT_PROVIDER=mock
-THEORYFOUNDRY_LOCAL_MCP_BRIDGE=1
-THEORYFOUNDRY_ACTOR_USER_ID=the-provisioned-better-auth-user-id
-```
-
-Install dependencies, prepare the pinned browser renderer, and build the MCP
-server before registering it:
-
-```bash
-pnpm install --frozen-lockfile
-pnpm prepare:browser-renderer
-pnpm mcp:build
-```
-
-Register the stdio server at the project level in this repository.
-
-### Project-level registration
-
-From the repository root, create the configuration directory:
-
-```bash
-mkdir -p .codex
-```
-
-Create `.codex/config.toml` in the repository root and add the following TOML.
-If the file already exists, add these tables to it. Replace the example path
-and the account ID with your local values:
+Add these tables to `.codex/config.toml` in the repository root, preserving any
+existing entries. Use your checkout path, database and account ID.
 
 ```toml
 [mcp_servers.theoryfoundry-cad]
@@ -93,8 +57,7 @@ task in this repository and ask:
 > browser, and promote the valid candidate.
 
 The browser claims the validation job, runs the pinned OpenSCAD/BOSL2 Web Worker,
-returns a source-bound validation receipt, and displays the promoted revision on
-its next one-second project refresh. If the tab is closed, hidden for too long,
+returns a source-bound validation receipt, and refreshes the workspace on [live updates](project-live-updates.md). If the tab is closed, hidden for too long,
 or the local bridge is disabled, `validate_and_render` fails safely and the
 current revision does not change.
 
@@ -106,34 +69,21 @@ this repository's `.codex/config.toml`.
 Official references: [Codex MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
 and [Codex authentication](https://learn.chatgpt.com/docs/auth).
 
-Detailed setup and the frozen R1→R2→R3→3MF script are in
-[`demo-script.md`](demo-script.md). Architecture and trust boundaries are
-documented in [`architecture.md`](architecture.md) and
-[`security.md`](security.md). Dependency/license status is tracked in
-[`dependencies-and-licenses.md`](dependencies-and-licenses.md).
+## Hosted MCP connections
 
-## Remote Codex connection (deployed application)
+Open **Connect CAD tools** in a project or **Connected Apps** in Settings.
+Select Codex or Claude Code. Install the linked plugin if a verified listing
+exists for this origin. Otherwise follow **Advanced setup** for the matching
+server configuration. Choose user or repository scope and trust the repository
+for project scope. Scope controls where the client loads the connection.
+Approve account access in the client and start a fresh session.
 
-For the standalone headless CAD/PNG feasibility experiment, see the
-[headless renderer proof](headless-renderer-proof.md). It reuses the existing
-browser renderer locally; it is not yet the public MCP worker.
-The opt-in hosted validation lease API is described in
-[local worker validation](local-worker-validation.md).
+Keep the matching project tab visible for browser rendering. When the operator
+also enables the [local worker](local-worker-availability.md), **On your Mac**
+uses a separate [worker setup](../packages/local-worker/README.md) and can render
+with the tab closed. See [plugin release](plugin-release.md) for listing and OAuth setup.
 
-When remote MCP is enabled, **Connect to Codex** appears in the project workspace
-and **Connected Apps**. Choose global or repository scope and copy the setup
-command into a macOS/Linux terminal with Node.js 24+ (including npm/npx) and the Codex CLI on PATH.
-For repository scope, run it from the Git repository root, then trust that
-repository in Codex. Scope controls configuration availability, not CAD ownership
-or authorization.
-
-The primary setup path selects Codex or Claude Code and links to its published
-TheoryFoundry plugin. Until a verified listing URL is configured for this deployment,
-the dialog provides matching-origin manual configuration instead. See
-[plugin packaging and release](plugin-release.md).
-
-The optional Codex npm installer is available under Advanced setup only after its
-exact version is published and the operator enables it:
+Use the optional Codex npm installer under Advanced setup once the operator enables the published version:
 
 ```sh
 npx --yes @tfoundry/connect-codex@0.2.0 https://YOUR-CAD-DOMAIN global
@@ -152,19 +102,12 @@ installed and prints a login retry command. Restart Codex or begin a fresh sessi
 after setup, and keep the CAD project tab visible during rendering. The dialog
 also provides a starter prompt with the current CAD project ID.
 
-The installer is built from `tooling/codex-connect/` using
-`pnpm build:codex-installer`. Commit the generated public bundle with source changes;
-`pnpm test:codex-installer` (included in `pnpm verify`) checks it is current and tests
-the installer, including an offline `npx` run from a packed tarball outside the checkout.
 See [installer packaging and release](codex-installer-release.md) for publication.
-Publish the pinned package before enabling that optional installer. Provision the
-OAuth clients for each enabled installation path before advertising it.
-No database credentials, secrets, or tokens are included in the copied command.
+
+### Operator provisioning and manual Codex setup
 
 Remote MCP is opt-in: set `THEORYFOUNDRY_REMOTE_MCP_ENABLED=1` only after applying the
-committed migrations and provisioning a public OAuth client. The existing stdio
-configuration above remains separate; public pnpm commands continue to launch the
-root runtime composition entries.
+committed migrations and provisioning a public OAuth client. For the legacy manual Codex client:
 
 ```bash
 pnpm db:migrate
@@ -193,7 +136,7 @@ Create/open a project on the deployed website and keep its tab visible. Give
 Codex the project ID shown in the workspace, then request inspection, source
 changes, validation, and promotion. Jobs wait fifteen seconds for a browser;
 rendering retains its sixty-second WASM limit and a ninety-second server deadline.
-After a timeout or cancellation, the current revision stays unchanged. Retry the same candidate after an operational failure. `export_model` returns a
+Retry the same candidate after an operational failure. Check revision history after a lost promotion response. `export_model` returns a
 verifiable STL/3MF receipt and an expiring download link; clients retrieve the file explicitly.
 
 The website’s **Connected Apps** page revokes an authorization and its refresh
@@ -211,10 +154,7 @@ production completion endpoint verifies the single-use token, tab session,
 source hash, deadline, and pinned renderer provenance.
 
 Set `THEORYFOUNDRY_REMOTE_MCP_ENABLED=0` and restart the application to disable remote MCP
-without disabling website chat. Retain the additive schema on rollback. The
-sibling deployment repository’s Proxmox runbook covers Compose, provisioning,
-tunnel acceptance tests, and rollback. No additional network ports or renderer
-service are required.
+without disabling website chat. Retain the additive schema on rollback. See the [Coolify runbook](coolify-deployment.md) for operator commands and rollback.
 
 ## Retrying a model proposal
 

@@ -1,6 +1,6 @@
 # Local stdio worker
 
-THE-15's private `@theoryfoundry/local-worker` package connects the shared twelve
+The private `@theoryfoundry/local-worker` package connects the shared
 CAD tools to hosted project persistence and a managed local Chromium renderer.
 It uses the dedicated worker OAuth client and OS credential store from
 [worker authentication](local-worker-authentication.md). No database credentials
@@ -45,7 +45,7 @@ Loopback HTTP development requires `--allow-loopback-http` on both login and
 serve. The hosted deployment must already provide the worker APIs, enabled remote
 MCP and local worker flags, migrations and provisioned worker OAuth client. See
 [validation](local-worker-validation.md), [preview source](local-worker-preview-source.md)
-and [exports](local-worker-exports.md). This PR does not perform those rollout steps.
+and [exports](local-worker-exports.md).
 
 ## Tool behavior and trust boundary
 
@@ -100,29 +100,8 @@ lease expiry remains the fallback. A lost begin response cannot recover a secret
 capability; wait for expiry before retrying. Abrupt process termination likewise
 relies on expiry; no client can guarantee cleanup after SIGKILL.
 
-## Verification and remaining gates
+## Verification
 
-```sh
-pnpm --filter @theoryfoundry/local-worker test
-pnpm acceptance:local-worker
-pnpm verify
-```
-
-The ordinary suite covers source/target binding, policy rejection, upload and
-receipt integrity, response-loss recovery, fresh cancellation cleanup, bounded
-queues, actual authenticated loopback HTTP/multipart traffic, MCP discovery and
-routing, cancellation, and stdio startup/EOF outside the repository. It needs no
-real account, database or Chromium installation.
-
-The explicit acceptance harness uses real sandboxed Chromium with synthetic
-hosted lease/receipt fixtures. It runs the MCP tools through the SDK and checks
-validation, seven decoded PNG views, STL/3MF parsed geometry and hashes, BOSL2,
-model rejection, cancellation/recovery and shutdown. It passed on macOS arm64
-with Node 24.21.0. It does not establish production OAuth/API or real-client
-acceptance. Chromium is installed explicitly before running this harness.
-
-The unified `setup`/`serve`/`login`/`logout`/`doctor` CLI, versioned tarball and
-external `pnpm dlx` checks are described in [installable worker](installable-worker.md).
-Registry publication, supported-platform acceptance and real Codex/Claude journeys
-with the project tab closed remain THE-15 release work. Production
-browser/OAuth/render/export acceptance remains tracked in THE-9.
+Run `pnpm acceptance:local-worker` with Chromium installed. The harness exercises
+the SDK, real rendering and cancellation with synthetic hosted leases and receipts.
+For the installed CLI see [packaging](installable-worker.md) and [release checks](worker-release.md).

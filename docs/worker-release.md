@@ -1,23 +1,9 @@
 # Worker release procedure
 
-THE-15 remains In Progress. First release supports Codex on Apple Silicon macOS
-with Node 24. The owner deferred Claude Code acceptance to THE-33 on October 30;
-keep its configuration support, but do not claim verified support or block this
-release on its journey. THE-32 tracks Intel macOS, Linux x64 and Windows x64.
-Linux CI smoke is retained but does not establish supported-platform acceptance.
-
-October 29 local evidence: full `pnpm verify` passed. Installed Codex 0.164.0 and
-Claude Code 2.1.310 recognized generated version-pinned stdio settings through
-`mcp get`, using disposable external directories (custom Codex home and Claude
-project scope). Claude's project connection remained unapproved. This checks actual
-configuration parsing only. Later native credential and real Codex results are
-recorded in [live acceptance evidence](worker-live-acceptance.md).
-
-The owner selected public `@tfoundry/local-worker` after `@theoryfoundry` was
-unavailable. npm account and organization ownership were verified locally on
-October 29, 2026. Public downloads require no npm login. Publishing requires the
-owner's npm authentication/MFA; never copy it into client settings or arguments.
-TheoryFoundry OAuth remains a separate credential boundary.
+Target Codex on Apple Silicon macOS with Node 24. Validate Claude Code and other
+platforms separately before claiming support. Use the [installable worker](installable-worker.md)
+guide for package contents and setup. Publishing requires the owner's npm session
+and MFA. Keep npm credentials out of client settings.
 
 ## Candidate and inventory
 
@@ -47,21 +33,17 @@ explicit repair, native adapter diagnostics, offline MCP discovery and EOF clean
 It reports wall time for setup, including dlx and PNG smoke. It does not measure
 hosted request counts, CPU or memory. `--smoke` retains the Linux CI boundary.
 
-## Distribution gate — unresolved
+## Distribution gate
 
-The owner selected proprietary TheoryFoundry code; the package declares
-`UNLICENSED`. Resolve distribution of the complete delivered work without opening
-TheoryFoundry's source. Do not publish until the
-[OpenSCAD source audit](worker-source-audit.md), proprietary-code compatibility,
-notices and required source delivery have been reviewed. A public npm organization
-alone does not resolve this.
+The worker is proprietary and declares `UNLICENSED`. Before publication, obtain
+written resolution of the [WASM source and integration review](worker-wasm-clearance.md)
+for both the browser and npm bundles. Include the required source and notices,
+then inspect and test the exact deliverables.
 
 ## Hosted and real-client acceptance
 
-Follow the [hosted handoff](worker-hosted-handoff.md). Use the existing production
-origin and a clearly named `THE-15 acceptance — Codex` project. Keep normal
-projects, accounts, secrets and storage intact. Claude's equivalent journey belongs
-to THE-33 after this release.
+Verify [worker provisioning](local-worker-authentication.md) and [availability](local-worker-availability.md)
+on the target deployment. Use a dedicated Codex acceptance project and test account.
 
 For Codex, record its version and the exact tarball/inventory digest.
 Run setup from a disposable Git repository outside this checkout, using project
@@ -95,7 +77,6 @@ candidate acceptance, not registry delivery. Restart the client after setup.
 Record cold/warm durations, process CPU/RSS samples with the measurement interval,
 and available hosted request counts/durations, DB writes and transfer sizes. Mark
 unavailable metrics as unavailable. Do not calculate savings from these alone.
-THE-9 may reuse overlapping evidence but retains its separate browser criteria.
 
 ## Publish and repeat from npm
 
@@ -110,14 +91,12 @@ node tooling/local-worker/packedAcceptance.script.mjs \
 ```
 
 `--published` checks unauthenticated npm metadata and exact downloaded tarball bytes
-against the local candidate, then runs fresh dlx acceptance against npm. Under the
-updated public scope, unauthenticated success is required; the superseded private
-plan's unauthenticated-denial criterion no longer applies. Separately verify the
-owner's authenticated install and repeat the Codex journey using the
-registry-delivered command registered by setup.
+against the local candidate, then runs fresh dlx acceptance against npm.
+
+Verify the owner's authenticated install and repeat the Codex journey with the
+command installed by setup.
 
 After prerelease acceptance, build without WORKER_RELEASE_VERSION for `0.8.1`,
 inspect and test that exact tarball, publish with `--tag latest`, and repeat public
 download/registry/client verification. Keep versions immutable. On a faulty release,
 deprecate it and publish a new version; removing a dlx cache does not revoke OAuth.
-Only then update THE-15 to Done and fetch it to confirm the saved state.

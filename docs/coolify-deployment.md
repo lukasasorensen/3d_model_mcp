@@ -5,7 +5,7 @@ without the sibling deployment repository. Use `Dockerfile` and
 `compose.coolify.yaml`; `compose.local.yaml` is only for local development.
 
 The stack has PostgreSQL 18.6, a one-shot `migrate` service, and the `app` service.
-The app starts only after PostgreSQL is healthy and migrations exit successfully.
+The app starts only after PostgreSQL is healthy and migrations and erasure replay succeed.
 `migrate` uses the Dockerfile's `tooling` image, which also supports account and
 OAuth provisioning. Only `app` receives a public domain. OpenSCAD/BOSL2 render in
 the browser; no separate renderer service or stdio MCP container is required.
@@ -14,14 +14,8 @@ the browser; no separate renderer service or stdio MCP container is required.
 
 Initialize the independent erasure journal before first rollout and follow the [deletion and restore procedure](data-erasure.md) for every backup restore.
 
-On November 4, 2026, the owner deferred automatic NAS journal backups and the full
-deleted-data recovery drill as future hardening, not current release blockers.
-The production journal and startup replay remain active; existing manual journal
-snapshots and database/export backup automation are retained. Losing the server
-could lose journal entries newer than the latest manual snapshot. See the
-[recorded decision and snapshot evidence](data-erasure.md#release-scope-decision--november-4-2026).
-Any restore still requires a complete journal and isolated verification before
-public traffic resumes.
+For recovery, attach the latest complete independent journal. Verify replay in
+isolation before restoring public traffic.
 
 For an existing installation, back up its database and record its PostgreSQL
 major version, application revision, and stable `BETTER_AUTH_SECRET` before
@@ -94,10 +88,10 @@ commit a production environment file.
 
 Compose constructs `DATABASE_URL` with the internal hostname `postgres`. Use a
 hexadecimal database password so it is safe in a connection URL without escaping.
-The signup route stays disabled and the chat provider stays `mock`. Production
-does not use `THEORYFOUNDRY_ACTOR_USER_ID` or the local MCP bridge. Remote MCP
-provides the authenticated AI-client workflow; this setup does not add a real
-LLM provider to website chat.
+Public signup is disabled. The runtime defaults to `mock` and the sidebar is hidden
+without [Unleash settings](cad-operations.md#sidebar-chat-feature-flags). For
+real chat see [AI connections](ai-connections.md). For worker access see
+[availability](local-worker-availability.md).
 
 The Docker build excludes environment files, Git metadata, local credentials,
 generated renderer assets, local exports, and build outputs. It installs the
@@ -162,11 +156,14 @@ cad_compose run --rm --no-deps --pull never migrate \
 
 Then set `THEORYFOUNDRY_REMOTE_MCP_ENABLED=1` in Coolify and redeploy. Keep the auth
 secret stable: it also protects OAuth signing keys. Use the website's guided
-**Connect to Codex** flow, described in the repository README.
+**Connect CAD tools** flow in [MCP clients](mcp-clients.md). For plugin clients see [OAuth provisioning](plugin-release.md#operator-oauth-provisioning).
 
 ## Acceptance
 
-- Confirm `postgres` and `app` are healthy and `migrate` exited with code 0.
+- Confirm the deployed commit, effective flags and image digests. Check that
+  `postgres` and `app` are healthy and `migrate` exited with code 0.
+- Check volume capacity, backup timers, the latest verified off-host archive
+  and restore evidence. See [backup retention](production-backup-retention.md).
 - Confirm `https://cad.example.com/v1/readiness` returns HTTP 200.
 - Sign in, create a project, and refresh to verify persistence.
 - Keep the project tab visible; validate and promote a model in the browser.
@@ -197,8 +194,7 @@ cad_compose exec -T postgres sh -c \
 ```
 
 Check the command's exit status and test restoration into a separate disposable
-database before relying on the backup. Retain the stable auth secret separately
-in your password manager. Never commit backups. Keep PostgreSQL major upgrades
+database before relying on the backup. Retain the stable auth secret and any AI encryption keys separately in your password manager. Never commit backups. Keep PostgreSQL major upgrades
 separate from application upgrades.
 
 Deploy a reviewed application commit through Coolify; its migration service runs

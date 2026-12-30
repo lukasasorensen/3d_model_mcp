@@ -1,4 +1,4 @@
-# Model file and object tools (THE-57)
+# Model file and object tools
 
 The project-scoped `list_model_files` and `list_model_objects` tools return the
 selected revision and compact state: stable file/object IDs, names, file references,
@@ -69,7 +69,7 @@ version 2 snapshots with the same files, objects and composition, plus:
 }
 ```
 
-Display order is a complete permutation, independent of canonical ID-sorted storage
+See [Layers](object-layers.md) for workspace controls. Display order is a complete permutation, independent of canonical ID-sorted storage
 and boolean operand order. Renaming or reordering alone never changes source bytes.
 Hidden-ID arrays are canonicalized for retry identity. File hiding affects every
 object referring to that file; showing a file preserves individual hidden objects.
@@ -82,20 +82,3 @@ Keep at least one contributing object and the difference base visible. This limi
 explicit; no placeholder geometry is introduced. Other empty or invalid boolean results
 still fail normal rendering. Preview/export therefore use the exact validated accepted
 source. Restore retains historical snapshots and source bytes without regeneration.
-
-## Delivery and verification
-
-No schema migration or renderer pin change is required beyond existing migration
-`0020_model-files`. Upgrade strict clients for version 2 and the new tools. Root and
-plugins advance 0.13.0 → 0.14.0; contracts 0.7.0 → 0.8.0; model-project 0.8.0 → 0.9.0;
-MCP 0.5.0 → 0.6.0; gateway/local-worker 0.6.0 → 0.7.0; runtime 0.9.0 → 0.10.0;
-site 0.11.0 → 0.12.0. Command pins and generated metadata follow these manifests.
-
-Contract tests exercise identity, atomic batches, invalid targets/references,
-presentation permutations, hidden-file semantics and difference-base protection.
-Actual MCP client/server tests cover filesystem and PGlite lifecycle, parameter
-inheritance, retry before/after promotion, reopen, history/restore, source-preserving
-reorder and foreign-owner access. Chat registers source bodies from individual reads
-and batched edits for redaction and counts file edits against proposal limits.
-PGlite and fixture renderers are local evidence; hosted CI, deployment and live
-acceptance remain separate. THE-59 owns pinned renderer geometry/export acceptance.

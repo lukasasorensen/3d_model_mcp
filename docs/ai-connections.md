@@ -79,8 +79,8 @@ and transfers project context. The companion receives model messages and tool
 schemas, never permission to execute arbitrary hosted or local commands. All CAD
 tools, ownership checks, rendering jobs, and revision promotion stay server-controlled.
 
-The package must be published separately before users can install this version
-from npm. Local implementation/packed-package tests do not publish it.
+For checkout testing, use `pnpm worker` instead of the `pnpm --silent dlx` prefix
+and package name after `pnpm build:packages`. Registry installation requires the exact published version.
 
 ## Relay lifecycle and limits
 
@@ -111,10 +111,8 @@ work and refreshes canonical state; it does not undo an already committed promot
 
 ## Acceptance
 
-Automated fixtures cover adapter protocols, isolation/encryption, relay lifecycle,
-and browser management/selection. Complete a separate real-provider journey for
+Complete a separate real-provider journey for
 each chosen provider/model: create, validate/render, promote, revise, and export.
 Repeat with local Ollama and a local compatible server, including disconnection
 and cancellation. Record deployment commit, model IDs, companion version, and
-outcomes without tokens or source-bearing upstream logs. No live provider quality,
-deployment, publication, or physical fit acceptance follows from a passing build.
+outcomes without tokens or source-bearing upstream logs.
