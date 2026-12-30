@@ -28,6 +28,7 @@ jobs:
     timeout-minutes: 35
     outputs:
       artifact: ${{ steps.upload.outputs.artifact-id }}
+      base: ${{ steps.stage.outputs.base }}
       digest: ${{ steps.stage.outputs.digest }}
     steps:
       - name: Require the production branch
@@ -52,6 +53,7 @@ jobs:
         run: |
           git diff --exit-code HEAD
           git clone --no-checkout --branch main "https://github.com/$DISTRIBUTION.git" "$RUNNER_TEMP/public"
+          echo "Public main: $(git -C "$RUNNER_TEMP/public" rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           args=()
           if [[ "$PUBLISH" == true ]]; then args+=("--confirm=$CONFIRM"); fi
           node tooling/mcp-plugin/stageDistribution.script.mjs \
@@ -85,16 +87,17 @@ jobs:
           artifact-ids: ${{ needs.prepare.outputs.artifact }}
           merge-multiple: true
           path: dist/mcp-plugins
-      - name: Check the reviewed artifact against current public main
+      - name: Require the reviewed artifact and public main commit
         id: stage
         env:
           CONFIRM: ${{ inputs.confirm_version }}
           DIGEST: ${{ needs.prepare.outputs.digest }}
+          PUBLIC_BASE: ${{ needs.prepare.outputs.base }}
         run: |
           git clone --no-checkout --branch main "https://github.com/$DISTRIBUTION.git" "$RUNNER_TEMP/public"
           node tooling/mcp-plugin/stageDistribution.script.mjs \
             --candidate dist/mcp-plugins --repository "$RUNNER_TEMP/public" \
-            --confirm="$CONFIRM" --digest="$DIGEST"
+            --confirm="$CONFIRM" --digest="$DIGEST" --base="$PUBLIC_BASE"
       - name: Reject an outdated production commit after approval
         env:
           GH_TOKEN: ${{ github.token }}

@@ -7,13 +7,14 @@ import application from "../../package.json" with { type: "json" };
 import metadata from "../../plugins/theoryfoundry/plugin.metadata.json" with { type: "json" };
 
 const {
-  values: { candidate, repository, confirm, digest },
+  values: { candidate, repository, confirm, digest, base },
 } = parseArgs({
   options: {
     candidate: { type: "string" },
     repository: { type: "string" },
     confirm: { type: "string" },
     digest: { type: "string" },
+    base: { type: "string" },
   },
 });
 
@@ -132,6 +133,11 @@ if (application.version !== version)
 versionParts(version);
 if (confirm !== undefined && confirm !== version)
   throw new Error("Confirm the exact application version without a v prefix");
+const publicBase = git("rev-parse", "HEAD");
+if (digest !== undefined && !base)
+  throw new Error("Missing public base from preparation");
+if (base !== undefined && base !== publicBase)
+  throw new Error("Public main changed since preparation. Review a new run.");
 const fingerprint = candidateDigest();
 // The publisher has no installed dependencies. Verify the exact bytes inspected
 // in preparation before allowing them into its fresh clone.
@@ -174,6 +180,6 @@ console.log(
 if (process.env.GITHUB_OUTPUT) {
   appendFileSync(
     process.env.GITHUB_OUTPUT,
-    `tag=${tag}\ndigest=${fingerprint}\narchives=${archives.join(" ")}\n`,
+    `tag=${tag}\nbase=${publicBase}\ndigest=${fingerprint}\narchives=${archives.join(" ")}\n`,
   );
 }

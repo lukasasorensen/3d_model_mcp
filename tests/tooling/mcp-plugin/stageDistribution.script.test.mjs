@@ -31,6 +31,21 @@ function git(cwd, ...args) {
   }).trim();
 }
 
+function commitFixture(source, message) {
+  git(
+    source,
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=test@example.com",
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+    "-m",
+    message,
+  );
+}
+
 async function fixture(t, previous = "0.0.1", otherPlugins = []) {
   const dir = mkdtempSync(join(tmpdir(), "plugin-release-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -51,18 +66,7 @@ async function fixture(t, previous = "0.0.1", otherPlugins = []) {
   writeFileSync(join(source, "NOTICE"), "Keep this");
   git(source, "init", "-b", "main");
   git(source, "add", ".");
-  git(
-    source,
-    "-c",
-    "user.name=Fixture",
-    "-c",
-    "user.email=test@example.com",
-    "-c",
-    "commit.gpgsign=false",
-    "commit",
-    "-m",
-    "Initial catalog",
-  );
+  commitFixture(source, "Initial catalog");
   git(dir, "clone", "--bare", source, remote);
   function stage(...args) {
     const repo = mkdtempSync(join(dir, "clone-"));
@@ -90,7 +94,7 @@ async function fixture(t, previous = "0.0.1", otherPlugins = []) {
     );
     return { repo, outputs, ...result };
   }
-  return { remote, candidate, stage };
+  return { source, remote, candidate, stage };
 }
 
 test("rehearse without writes, then publish only the verified tree and matching annotated tag to a disposable remote", async (t) => {
@@ -98,6 +102,7 @@ test("rehearse without writes, then publish only the verified tree and matching 
   const original = git(remote, "rev-parse", "main");
   const dry = stage();
   assert.equal(dry.status, 0, dry.stderr);
+  assert.equal(dry.outputs.base, original);
   assert.equal(dry.outputs.tag, tag);
   assert.deepEqual(dry.outputs.archives.split(" "), [
     codex,
@@ -108,6 +113,7 @@ test("rehearse without writes, then publish only the verified tree and matching 
   const confirmed = stage(
     "--confirm=" + version,
     "--digest=" + dry.outputs.digest,
+    "--base=" + dry.outputs.base,
   );
   assert.equal(confirmed.status, 0, confirmed.stderr);
   git(
@@ -141,6 +147,26 @@ test("rehearse without writes, then publish only the verified tree and matching 
   assert.ok(stage().stderr.includes("Tag already exists"));
 });
 
+test("reject a public main change during approval even with the verified candidate", async (t) => {
+  const { source, remote, stage } = await fixture(t);
+  const { outputs } = stage();
+  const digest = "--digest=" + outputs.digest;
+  assert.ok(stage(digest).stderr.includes("Missing public base"));
+
+  mkdirSync(join(source, "codex"));
+  writeFileSync(join(source, "codex/README.md"), "Intervening correction");
+  git(source, "add", "codex/README.md");
+  commitFixture(source, "Correct public README");
+  git(source, "push", remote, "main");
+  const stale = stage(digest, "--base=" + outputs.base);
+  assert.ok(stale.stderr.includes("Public main changed"));
+  assert.equal(
+    git(stale.repo, "rev-parse", "HEAD"),
+    git(remote, "rev-parse", "main"),
+  );
+  assert.equal(git(stale.repo, "tag"), "");
+});
+
 test("decline empty or incorrect confirmation and changed artifacts", async (t) => {
   const { stage, candidate } = await fixture(t);
   for (const value of ["", tag, "wrong"]) {
@@ -150,7 +176,10 @@ test("decline empty or incorrect confirmation and changed artifacts", async (t) 
   assert.ok(outputs.digest);
   writeFileSync(join(candidate, catalog), "{}");
   assert.ok(
-    stage("--digest=" + outputs.digest).stderr.includes("Candidate changed"),
+    stage(
+      "--digest=" + outputs.digest,
+      "--base=" + outputs.base,
+    ).stderr.includes("Candidate changed"),
   );
 });
 
