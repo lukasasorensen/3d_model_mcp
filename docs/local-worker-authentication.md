@@ -1,15 +1,11 @@
 # Local worker authentication
 
-THE-15's authentication slice adds the private `@theoryfoundry/worker-auth`
-workspace package. It has no database, MCP transport, renderer or published CLI.
-The existing runtime, MCP package identity and browser-backed mode remain intact.
-Local stdio integration is described in [local stdio worker](local-stdio-worker.md);
-versioned packaging is described in [installable worker](installable-worker.md).
+The private `@theoryfoundry/worker-auth` package handles OAuth and OS credentials
+for the [stdio worker](local-stdio-worker.md) and [AI companion](ai-connections.md#local-companion).
 
 ## Operator provisioning
 
-After deploying this code through a separately authorized rollout, run the existing
-operator command against the intended environment:
+Run against the intended database and public origin:
 
 ```sh
 pnpm oauth:provision -- --worker
@@ -19,29 +15,35 @@ This transaction provisions `theoryfoundry-local-worker` as a public native clie
 no client secret, authorization-code and rotating refresh grants, required S256
 PKCE, explicit consent, and the exact callback
 `http://127.0.0.1:43827/oauth/callback`. Repeating it restores the restricted
-callback/scopes/resource mapping without re-enabling a disabled client. It does
-not change the Codex client or require a schema migration. Provisioning has not
-been run against production as part of this implementation.
+callback, scopes and resource without re-enabling a disabled client.
+On Coolify, use the [operator shell](coolify-deployment.md#first-deployment-and-operator-commands):
+
+```sh
+cad_compose run --rm --no-deps --pull never migrate \
+  pnpm --filter @theoryfoundry/runtime oauth:provision -- --worker
+```
 
 The worker deliberately requests `cad:tools offline_access` for `<origin>/mcp`.
 Hosted worker APIs already authenticate that audience, and the local stdio worker
 forwards ordinary project tools to hosted MCP. Tokens for unrelated resources
 are rejected. The issuer remains `<origin>/api/auth`. The provider ordinarily
 allows native loopback port variance; a worker-specific hook enforces the exact
-registered callback, including during consent and token exchange.
+registered callback, including during consent and token exchange. Keep
+`skipProxyUrlNormalize` enabled in [Next.js configuration](../apps/site/next.config.mjs).
+Normalizing the encoded loopback host to `localhost` breaks exact callback matching.
 
 ## Development use
 
-Use Node 24.21.0 and build the workspace first:
+Use Node 24. Build the workspace before logging in. Run logout when removing access:
 
 ```sh
 pnpm build:packages
 pnpm worker:auth login https://your-server.example
-pnpm worker:auth logout https://your-server.example <account-id>
+pnpm worker:auth logout https://your-server.example '<account-id>'
 ```
 
-Login opens the system browser and prints only the authenticated account ID to
-stderr. Use that ID for logout and the programmatic `accessToken(account)` method.
+Login opens the system browser and prints the account ID to stderr. Substitute
+that ID for `<account-id>` when logging out or calling `accessToken(account)`.
 HTTP is accepted only for loopback origins with explicit `--allow-loopback-http`.
 Origins must be canonical: no credentials, path, trailing slash, query or fragment.
 No token may be passed as a command-line argument. These repository commands are
@@ -99,26 +101,3 @@ before their next token acquisition. To immediately invalidate the entire worker
 grant, revoke **TheoryFoundry Local Worker** in Connected Apps. Hosted MCP/worker
 requests check the current consent ID, so re-consent cannot revive an old grant.
 Codex's separate client grant is unaffected.
-
-## Verification and release boundary
-
-Focused tests exercise the real Better Auth provider with disposable PGlite for
-both Codex and worker login/consent/PKCE, resource binding, hashed server storage,
-refresh rotation, token revocation and Connected Apps revocation. Local tests
-cover signed/forged token responses, account/origin separation, redacted errors,
-parallel clients, separate-process locking, abandoned locks, callback attacks,
-cancellation, port reuse, credential-write failure and retryable logout.
-
-A synthetic native Keychain write/read/delete passed on the development Mac.
-Linux Secret Service and Windows native-store acceptance remain release gates;
-mocked adapter tests do not establish platform support. Packed-artifact checks
-are recorded in [installable worker](installable-worker.md). Registry publication,
-crash/fault acceptance across supported OS targets, real Codex/Claude
-journeys, hosted provisioning, deployment and enablement remain separate work.
-THE-15 stays In Progress; THE-9's production acceptance is unchanged.
-
-October 28, 2026 local verification: `pnpm verify` passed on Node 24.21.0,
-with the three existing optional/performance tests skipped. The focused suites
-passed 15 worker-auth tests, both real-provider OAuth flows and two provisioning
-repair/rollback tests. Architecture and convention baselines remain empty; no
-migration or production provisioning was performed.

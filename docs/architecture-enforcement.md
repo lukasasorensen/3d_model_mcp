@@ -1,20 +1,16 @@
 # Workspace architecture enforcement
 
-Stage 7 requires zero legacy architecture and convention records. Checks retain
-provenance and base-history validation, but no current exceptions are permitted.
-See [stage 7 evidence](final-alignment.md), [architecture conventions](architecture-conventions.md)
-and the [stage plan](alignment-plan.md). Historical stage counts below record the migration.
+See [architecture conventions](architecture-conventions.md) for the dependency rules.
 
 ## Commands and implementation
 
 - `pnpm check:architecture` checks the resolved application graph and requires an empty
   per-violation baseline. It runs inside `pnpm verify`, before package builds.
-- `pnpm test:architecture` runs architecture/baseline fixtures and the retained package
-  boundary regressions. `pnpm test:tooling` recursively runs all root tooling tests,
-  including the nested headless-renderer asset-server tests.
+- `pnpm test:architecture` runs architecture and baseline fixtures.
+  `pnpm test:boundaries` runs package boundary regressions.
 - `pnpm check:boundaries` retains the original package dependency allowlist, browser
   restrictions, gateway/MCP bypass checks and built-client canaries. It still runs
-  before and after the build. New graph checks supplement these established checks.
+  before and after the build.
 
 TypeScript resolves each file with its owning project's configuration, including
 Next.js aliases and TSX. A workspace's public `exports` entries map emitted `.js` and
@@ -57,12 +53,8 @@ Next.js framework entries are composition boundaries. Other explicit `.compositi
 `.factory` entries must be at the package source root; public indexes only re-export.
 Runtime launchers use root `stdioServer.composition.ts`, `provisionUser.composition.ts`
 and `provisionOAuthClient.composition.ts` entries. Public pnpm commands invoke their
-compiled paths; the old internal filenames and special classifier rules are removed.
+compiled paths.
 Services and controllers cannot import these or any other composition modules.
-
-Legacy flat files that lack a layer are individually recorded, not silently assigned a
-permissive layer. Folder-based module classification becomes more specific as stages
-3–6 introduce meaningful domain/feature/infrastructure/shared modules.
 
 Current configuration supports explicit public export subpaths and TypeScript aliases
 that are literal or end in `/*`. Unsupported patterns fail with a configuration diagnostic
@@ -70,72 +62,13 @@ rather than bypassing checks. Root tooling uses its own execution concerns and i
 by lint, conventions and tests; application layer policies analyze package/application
 `src/`. Test/fixture code is not a production graph root, and production imports of it fail.
 
-## Baselines
-
-`tooling/architecture/legacyArchitecture.generated.json` initially records **523** existing
-violations, each with a source file, rule, target, owning stage issue and reason. This
-includes 94 unclassified files, 409 layer edges, six implementation-bearing barrels, one
-own-barrel import, one dynamic asset loader, and existing cycle reports (eight semantic
-edges plus four dependency-cruiser cycle reports). There are no baselined unresolved
-imports or browser/server violations.
-
-The bootstrap compares against an archived copy of `3f1df4f`, using the installed dependency
-tree for resolution without modifying that checkout. Subsequent PRs compare the committed
-baseline at `ALIGNMENT_BASE_REF` (CI event base; locally `origin/master`). An exception may
-be removed, but not added, retargeted or transferred to another file/rule. Resolved entries
-must be removed. Missing Git history fails closed. There is no regeneration command.
-The formatting/naming/size baseline shrank from 280 to **257** records during tooling moves.
-Both baseline JSON files are generated migration metadata exempt from the 500-line cap;
-handwritten tooling and tests remain below it. Stage 7 must empty both baselines.
-
-Stage 2 recorded the pinned OpenSCAD loader as one nonliteral-import debt item.
-Stage 3 replaces that entry with the explicitly modeled runtime asset described below;
-its asset hashes and behavior stay unchanged. Persistence/runtime cycles and large mixed
-modules belong to their existing stage issues, not unrelated cleanup in this PR.
-
-## Tooling moves and compatibility
-
-| Previous area                | Current area                                             |
-| ---------------------------- | -------------------------------------------------------- |
-| Package-boundary checker     | `tooling/architecture/checkPackageBoundaries.script.mjs` |
-| Template-leak checker        | `tooling/conventions/checkTemplateLeaks.script.mjs`      |
-| Database shell               | `tooling/database/databaseShell.cli.mjs`                 |
-| Browser asset preparation    | `tooling/browser-renderer/prepareAssets.script.mjs`      |
-| Codex installer source/build | `tooling/codex-connect/`                                 |
-| Headless rendering proof     | `tooling/headless-renderer/`                             |
-| Colocated script tests       | Mirrored `tests/tooling/` paths                          |
-
-Operational pnpm command names and generated installer/proof output locations stay the
-same. The installer's regenerated source annotations change; its minified executable code
-matches the previous bundle. Installer tests and reproducibility checks remain active.
-The headless proof build uses the moved browser/worker/CLI inputs and unchanged pinned assets.
-The Dockerfile still invokes stable pnpm commands; its existing checks continue to work
-without Git checkout metadata. Full baseline ratchets run in checkout CI. Snapshot tests
-requiring a Git executable explicitly skip in images without it; ordinary graph tests run.
-
-## Stage 3 policy refinements
-
-The contracts/rendering migration removes all 35 THE-26 entries. The current architecture
-baseline has **383** entries, and the convention baseline has **232** records. Other
-legacy callers retain their own classification debt while their foundation dependencies
-become valid; counts are diagnostics, not a count of business behaviors changed.
+## Contract and asset exceptions
 
 Types and ports may use **erased type-only imports** of `.schema`, `.enum` and `.constants`
 metadata to derive contracts with `z.infer`, `z.input` or `typeof`. Runtime imports still
 fail, as do type-only imports of services/controllers/workflows. Cycles and module/public
 API checks still include every type-only edge. This keeps runtime validation and public
 TypeScript types consistent without copying their shapes.
-
-An unclassified legacy caller can consume valid lower-level foundations. It still emits
-`unknown-layer`; only its existing file-specific classification exception permits that
-file during migration. Newly unclassified files still fail. This avoids generating a
-second dependency violation solely because an otherwise valid contract moved.
-
-Stage 3 temporarily recognized two browser host bootstrap paths in `apps/site/src/lib`.
-Stage 6 removes both paths and their exact compatibility declarations. Browser worker
-construction and installation now use root `browserRenderer.composition.ts` and
-`openScadWorker.composition.ts` entries under the ordinary composition rule. Other
-adapters/workers receive no composition exemption.
 
 `runtimeAssets.policy.mjs` recognizes one non-module resource: the browser-renderer
 package's `import(new URL("/vendor/openscad/openscad.js", origin).href)`. Both hosts serve
@@ -145,8 +78,6 @@ The rule requires the literal path, URL form and owning package. Computed paths,
 module URLs and other packages still fail. This is a declared runtime resource, not a
 workspace module or a wildcard allowance for dynamic imports.
 
-## Stage 4 runtime contract foundations
-
 The contracts package also exports runtime schemas, constants and pure validation.
 Infrastructure and shared foundations may consume its lower layers through declared
 public exports. This allowance is limited to `@theoryfoundry/contracts`; its services,
@@ -154,7 +85,3 @@ workflows, controllers and composition are still forbidden. Deep imports, cycles
 layer restrictions remain checked. A regression verifies both valid contract use and
 rejected service imports from the same package. Application-domain implementations do
 not receive this allowance.
-
-The first model-project slice reduces the architecture baseline to 309 records and
-convention baseline to 223. Every retained record is unchanged; no exceptions are
-added or retargeted. THE-27 remains open for its remaining 54 architecture records.

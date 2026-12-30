@@ -1,7 +1,6 @@
 # Production backup retention
 
-[THE-45](https://linear.app/theoryfoundry/issue/THE-45) tracks retention for the
-Coolify production archives. The schedule retains local PostgreSQL dumps
+The schedule retains local PostgreSQL dumps
 for seven days and NAS database and export archives for 30 days. Age is measured
 from the timestamp in the archive name. Coolify continues to manage its own local
 export-volume archive retention.
@@ -32,13 +31,12 @@ Run the default read-only preview on the production host to review counts, age
 boundaries and retained copies. The preview reflects eligibility at the time it
 runs. Apply mode recalculates eligibility and rechecks the share and archives.
 A backup can cross the expiry threshold between preview and apply. Use the
-production backup runbook for host and access details.
+[production backup runbook](https://app.notion.com/p/40eaecc880238135a860dfada127309f) for host and access details.
 
 ```sh
 sudo python3 retainArchives.py
 ```
 
-Approval covers the seven-day local PostgreSQL and 30-day NAS retention policy.
 After approval, install the script and units from `tooling/production-backups`
 on the production host with root ownership.
 
@@ -53,7 +51,7 @@ sudo systemctl enable --now theoryfoundry-backup-retention.timer
 ```
 
 Confirm the first run removed only archives eligible at apply time and that a
-subsequent backup and NAS transfer completed successfully. The timer runs daily at 04:10
+subsequent backup and NAS transfer completed successfully. Check timestamps and logs manually for failed or stale backups. The timer runs daily at 04:10
 America/Chicago. Disable it with
 `sudo systemctl disable --now theoryfoundry-backup-retention.timer` if needed.
 After production verification, update the operational runbook and public Privacy

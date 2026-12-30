@@ -25,17 +25,15 @@ there is no automatic provider, credential, model, or mock fallback.
 
 ## Server configuration and rotation
 
-Apply migration `0016_ai-connections`, then configure these server-only settings:
+Apply committed migrations and configure these server-only settings:
 
 ```dotenv
 THEORYFOUNDRY_AI_ENCRYPTION_KEY_ID=primary
 THEORYFOUNDRY_AI_ENCRYPTION_KEYS={"primary":"<base64-encoded-32-byte-key>"}
 ```
 
-Generate the key with a cryptographically secure generator, store it in the deployment
-secret manager, and retain it with the recovery configuration. Do not commit it or
-place it in browser-visible environment variables. Compose passes these settings
-through without requiring keys when real AI is unused.
+Generate the key with `openssl rand -base64 32`. Store it with recovery secrets
+and keep it server-only. Compose allows empty keys when real AI is unused.
 
 AES-256-GCM credentials include a fresh nonce, authentication tag, key identifier,
 and owner/connection associated data. For rotation, add the new key to the JSON
@@ -43,11 +41,10 @@ keyring and change the active identifier. Retain old keys until affected connect
 have been re-saved with their tokens. Missing/deleted keys disable those connections;
 they do not cause plaintext recovery or a different credential to be used.
 
-Keep `THEORYFOUNDRY_CHAT_PROVIDER=mock` for runtime initialization. The independent
-Unleash flags still select visibility and real/mock mode per request. Enable both
-sidebar flags for real chat and companion inference. Hosted model requests use the
-saved token and fixed native API origins. Custom hosted endpoints reject credentials
-in URLs, private/reserved DNS results, DNS rebinding at connection time, and redirects.
+Keep `THEORYFOUNDRY_CHAT_PROVIDER=mock` for runtime initialization. Enable both
+[sidebar flags](cad-operations.md#sidebar-chat-feature-flags) for real chat and companion inference.
+Hosted model requests use the saved token and fixed native API origins. Custom endpoints
+reject URL credentials, private or reserved DNS results, DNS rebinding and redirects.
 Private endpoints belong behind the local companion.
 
 ## Local companion
@@ -56,13 +53,13 @@ The AI companion is an independent mode of `@tfoundry/local-worker@0.8.1`. It ne
 Node 24, OS credential storage, and a running model server. It does not initialize
 Chromium, download renderer assets, configure an MCP client, or pull models.
 
-Provision the existing worker OAuth client with `pnpm oauth:provision -- --worker`
-if it is not already provisioned. Hosted OAuth must be enabled; the rendering-worker
-availability flag does not control AI companion endpoints. Authenticate first:
+Follow [worker OAuth provisioning](local-worker-authentication.md#operator-provisioning)
+once for the deployment. Enable remote MCP for the companion. The rendering flag
+is independent. Log in first, then use the returned account ID for `<account-id>`:
 
 ```sh
 pnpm --silent dlx @tfoundry/local-worker@0.8.1 login --server https://your-server.example
-pnpm --silent dlx @tfoundry/local-worker@0.8.1 ai serve --server https://your-server.example --account <account-id>
+pnpm --silent dlx @tfoundry/local-worker@0.8.1 ai serve --server https://your-server.example --account '<account-id>'
 ```
 
 Ollama defaults to `http://127.0.0.1:11434`. For LM Studio/vLLM, add
@@ -76,11 +73,11 @@ configured companion. Tokens cannot be supplied as command-line arguments.
 After starting the companion, select it in a local saved connection and enter an
 installed model ID. Inference runs locally; the hosted app still handles the chat
 and transfers project context. The companion receives model messages and tool
-schemas, never permission to execute arbitrary hosted or local commands. All CAD
-tools, ownership checks, rendering jobs, and revision promotion stay server-controlled.
+schemas. The server controls CAD tools, authorization, rendering jobs and promotion.
 
-The package must be published separately before users can install this version
-from npm. Local implementation/packed-package tests do not publish it.
+For checkout testing, run `pnpm build:packages`, then substitute `pnpm worker` for
+`pnpm --silent dlx @tfoundry/local-worker@0.8.1`. For a loopback HTTP origin, add
+`--allow-loopback-http` to both commands.
 
 ## Relay lifecycle and limits
 
@@ -111,10 +108,8 @@ work and refreshes canonical state; it does not undo an already committed promot
 
 ## Acceptance
 
-Automated fixtures cover adapter protocols, isolation/encryption, relay lifecycle,
-and browser management/selection. Complete a separate real-provider journey for
+Complete a separate real-provider journey for
 each chosen provider/model: create, validate/render, promote, revise, and export.
 Repeat with local Ollama and a local compatible server, including disconnection
 and cancellation. Record deployment commit, model IDs, companion version, and
-outcomes without tokens or source-bearing upstream logs. No live provider quality,
-deployment, publication, or physical fit acceptance follows from a passing build.
+outcomes without tokens or source-bearing upstream logs.

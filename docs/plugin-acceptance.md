@@ -96,5 +96,5 @@ The first release requires public listings and a successful fresh installation i
 both clients. Support/privacy/terms pages, publisher/domain verification, dedicated
 review accounts, an actual review recording and directory approvals remain required.
 Keep these outcomes distinct from schema checks, unit tests and production builds.
-Record evidence in THE-44 without tokens, passwords, authorization codes or sensitive
+Record evidence in the release issue without tokens, passwords, authorization codes or sensitive
 logs. Publication does not enable signup or broaden account/project authorization.

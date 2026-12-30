@@ -13,7 +13,7 @@ import { createBrowserCadRenderer } from "@theoryfoundry/browser-renderer";
 
 const renderer = createBrowserCadRenderer({
   createWorker: () =>
-    new Worker(new URL("./openscad.worker.ts", import.meta.url), {
+    new Worker(new URL("./openScadWorker.composition.ts", import.meta.url), {
       type: "module",
       name: "openscad-render",
     }),
@@ -24,7 +24,7 @@ const renderer = createBrowserCadRenderer({
 The worker entry calls `installOpenScadWorker(self)` from the same public package.
 The host bundler emits that entry; the package never resolves a host-specific
 worker URL. Both hosts serve the checksum-pinned assets at `/vendor/openscad/`.
-The site uses a Webpack/Next.js worker entry; the proof uses an esbuild entry.
+The site uses a Next.js worker entry; the proof uses an esbuild entry.
 
 Each renderer instance exposes `renderOpenScad`, `renderPreview`, `cachedPreview`,
 `renderModelPng`, and `generateDownload` and owns an independent mesh cache.
@@ -35,12 +35,8 @@ and view; transport job IDs, capabilities, and deadlines belong to the host.
 Other public exports are `summarizeStl`, `browserRendererProvenance`, and download
 format/MIME definitions. HTTP job completions, source fetches, and DOM download
 delivery remain site adapters. Process launch and sandboxing remain headless-host
-responsibilities. Renderer versions, pins, camera/lighting, geometry behavior,
-limits, and error classification are preserved by the extraction.
-
-The mesh cache retains the existing unbounded behavior. Bounding it and adding
-long-lived worker supervision remain part of the future public worker release.
-The package is not published; no database schema changes are involved.
+responsibilities. Each renderer caches up to eight meshes and 20 MiB in memory. The cache
+evicts least recently used entries and retains diagnostics with each mesh.
 
 ## Source hierarchy
 
@@ -57,5 +53,5 @@ injection. Services do not import other services or workflows. The narrow
 
 The package root only re-exports the existing public API. Tests mirror source under
 `tests/` and are excluded from the library build. See
-[stage 3 alignment](../../docs/contracts-rendering-alignment.md) for compatibility,
-asset resolution and verification details.
+[architecture enforcement](../../docs/architecture-enforcement.md) for asset resolution
+and [headless rendering](../../docs/headless-renderer-proof.md) for verification.

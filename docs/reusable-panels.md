@@ -1,9 +1,5 @@
 # Reusable editing panels
 
-THE-74 fixes the 0.17.0 desktop overlap between Edit objects and Parameters.
-Both previously inherited a feature class that assigned the same explicit grid
-cell. Layout and panel appearance now have separate owners.
-
 ## Composition API
 
 Import from `apps/site/src/shared/panels/index.ts` through its public barrel.
@@ -80,17 +76,5 @@ show unsaved, working and error indicators. A new error expands the affected pan
 before focusing its summary; users can collapse an existing error again.
 The workspace's project key resets disclosure state when switching projects.
 
-## Verification and release
-
-Browser tests cover combined populated panels, pairwise non-overlap, long labels,
-960px container boundary, desktop/mobile widths, chat modes, enlarged text,
-empty/loading/error data, retained drafts and operation locks. Shared-component
-coverage includes a fourth panel, keyboard behavior, IDs, pending state and error
-focus. Playwright runs these in normal Chromium and forced colors/reduced motion.
-Existing feature tests continue to cover save, cancel, undo/redo and retry behavior.
-
-Versions relative to develop: root/hosted/local plugins 0.17.0 → 0.17.1;
-site 0.15.0 → 0.15.1. Other packages and renderer pins are unchanged. No new
-migration, public protocol, dependency or setup requirement. Existing deployment
-requirements still apply. Local fixture checks do not establish authenticated
-production acceptance; merge, deployment and live acceptance are separate gates.
+Run `pnpm test:browser` for layout, keyboard, focus and forced-color checks.
+See [site controls](site-controls.md) for manual checks.

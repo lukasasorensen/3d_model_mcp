@@ -2,7 +2,7 @@
 
 These instructions apply throughout the workspace. Preserve `apps/site`, every
 package identity, and the nested `packages/runtime/model-project` boundary.
-See [alignment plan](docs/alignment-plan.md) for the staged migration and
+See [architecture](docs/architecture.md) for runtime boundaries and
 [architecture conventions](docs/architecture-conventions.md) for dependency rules.
 
 ## Tracking and delivery
@@ -123,9 +123,7 @@ See [alignment plan](docs/alignment-plan.md) for the staged migration and
   Lockfiles, generated output and immutable migration history are exempt.
 - Keep comments succinct and focused on intent. Put lengthy explanations, plans,
   decisions, setup changes and verification evidence in focused files under `docs/`.
-- Existing naming, placement, size and formatting debt is recorded in the shrinking
-  legacy baseline. New files must comply. Never add or widen an exemption; remove
-  resolved entries. Formatting is checked without rewriting source.
+- Keep both legacy baselines empty. Formatting is checked without rewriting source.
 
 ## Persistence and verification
 

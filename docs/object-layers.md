@@ -1,4 +1,4 @@
-# Object layers (THE-58)
+# Object layers
 
 The project workspace Layers panel lists named objects in working
 presentation order, including stable object IDs and source file names/IDs. Multiple
@@ -43,32 +43,11 @@ requires visible geometry and, for a difference, its original first operand.
 When OpenSCAD rejects an edit to the visible geometry, the editor shows the last
 usable preview.
 
-Direct transforms, grouping, boolean editing, and file body editing are
-outside the panel.
-
-Historical snapshots remain selectable but read-only. A concurrent accepted revision
-retains and disables an older draft until discarded; it is not silently rebased.
-Failures preserve the draft. Interrupted retries retain exact request identity, and
-cancellation checks the accepted outcome because promotion can already have committed.
-Refresh waiting is bounded and cancellable; an incomplete refresh does not claim that
-the preview matches the saved layers.
-
-## Boundaries and verification
+## HTTP access
 
 `/v1/projects/:projectId/layers` authenticates all reads and writes, checks origin and
 session identity for mutations, bounds JSON input, and opens an owner-scoped runtime.
 Reads return metadata without file bodies and bind the snapshot to revision/source
 hash. Mutation events use the bounded sequence/request/session-checked NDJSON protocol.
 
-Browser fixtures exercise real controls with keyboard input, forced colors, reduced
-motion, mobile reflow, persisted reload, hidden selection, shared-file recovery,
-history, stale drafts, rejection, cancellation and interrupted retries. Filesystem and
-PGlite HTTP/MCP integration tests exercise actual proposal/render/promote lifecycle,
-retry identity, historical reads, ownership isolation and competing writers. These
-fixtures do not claim authenticated production or assistive-technology acceptance.
-
-This feature builds on THE-57, already integrated into develop. Release versions
-relative to that integration base: root/hosted/local plugins 0.14.0 → 0.15.0 and
-site 0.12.0 → 0.13.0. Shared package versions carry forward unchanged: contracts
-0.8.0, model-project 0.9.0, MCP 0.6.0, gateway/local-worker 0.7.0 and runtime 0.10.0.
-Existing migration 0020 is required; this feature adds no migration or renderer pin.
+The editor submits layer changes through the [shared draft](working-model.md#draft-api).

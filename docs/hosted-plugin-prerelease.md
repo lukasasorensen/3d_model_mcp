@@ -52,13 +52,13 @@ It does not deploy the site, publish the local worker or submit a directory list
    creates the prerelease and byte-compares anonymous downloads with both ZIPs.
 5. Install the public tag in disposable Codex and Claude Code profiles and
    confirm skill discovery. Record the application commit, workflow run, public
-   tag, asset hashes and client results in THE-44 and the project changelog.
+   tag, asset hashes and client results in the release issue and the project changelog.
    Follow [directory submission](plugin-release.md#public-directory-submission)
    and [live acceptance](plugin-acceptance.md#live-client-acceptance) separately.
 
 ## Artifact visibility
 
-This repository is public. [Signed-in GitHub users with read access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
+[Signed-in GitHub users with repository read access](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
 can download the full candidate for 14 days, including dry runs and runs awaiting
 approval. Keep credentials, reviewer account details and private files out of the
 candidate, logs and run summary. Environment approval controls publication only.

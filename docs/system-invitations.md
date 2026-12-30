@@ -4,8 +4,8 @@ Apply the database migrations with `pnpm db:migrate`. Set
 `THEORYFOUNDRY_SYSTEM_ADMIN_USER_IDS` to a comma-separated list of existing Better
 Auth user IDs in the site environment (Coolify or local `apps/site/.env.local`).
 Restart the site after changing the list. An empty list disables panel access.
-The operator account provisioning command prints the new account’s ID. For an
-existing account, look up its ID by email in the auth database. Set
+[Account provisioning](local-development.md#3-create-your-local-account) prints
+the ID and explains how to look up an existing account. Set
 `THEORYFOUNDRY_ALLOWED_ORIGIN` to the public site origin so links point to the
 correct host. Keep public sign-up disabled.
 
@@ -16,8 +16,9 @@ The link expires after seven days. Use **Replace** to invalidate the old link
 and copy a fresh one, or **Revoke** to cancel a pending invitation.
 
 The recipient opens the link, chooses their name and password, then signs in
-using the invited email. If the browser is already signed in, choose **Sign out and continue** to stay on the same invitation. Opening the link alone leaves it usable. Acceptance
-creates a regular account and leaves its email verification status unset.
+using the invited email. If already signed in, choose **Sign out and continue**.
+Opening the link leaves it usable. Accepting it creates a regular account with
+email verification unset.
 
 ## Local acceptance
 
